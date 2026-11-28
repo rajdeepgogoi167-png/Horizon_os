@@ -10,5 +10,6 @@ while true; do
     rm -f "$name.partial"
     echo "Backup failed" >&2
   fi
+  find /backups -maxdepth 1 -name 'horizon-*.dump' -mtime +"${HORIZON_BACKUP_KEEP_DAYS:-14}" -delete
   sleep 86400
 done

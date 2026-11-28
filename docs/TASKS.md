@@ -161,3 +161,15 @@ Verification passed: TypeScript and Vite production build, plus a Chromium smoke
 - Added a multi-stage frontend/API Docker image that applies Alembic migrations before startup as an unprivileged user, and a Compose app service bound to loopback for TLS reverse-proxy deployment. Updated container deployment instructions.
 - Added `/api/v1/ready` for database readiness and configured the container health check to use it. Updated `docs/API.md` to describe the real snapshot API and its current route surface.
 - Not yet verified with Docker or PostgreSQL. The app still persists the workspace as a versioned JSON snapshot; separate CRUD APIs, distributed rate limiting, operational monitoring, restore drills, and deployment-specific proxy/TLS configuration remain open before a production launch.
+
+## Backend request and operations hardening
+
+- Rate limits are now tracked per client address and authentication endpoint, with periodic cleanup once the in-memory table grows. Uvicorn accepts forwarded headers only from the configured proxy range; Compose defaults to `172.16.0.0/12`, which deployments should narrow or replace to match the actual proxy network.
+- The daily backup container removes dump files older than the configured retention (14 days by default). Added backend production guard, rate-limit, and request-size coverage, plus GitHub Actions jobs for PostgreSQL-backed backend tests and frontend typecheck/build.
+- The CI workflow and tests have not been run in this environment. Docker/PostgreSQL deployment and backup restore verification remain outstanding.
+
+## Account access safeguards
+
+- Production registration is disabled by default. Operators can temporarily set `HORIZON_ALLOW_SIGNUP=1` to create an account and then return it to `0`; local development remains open unless explicitly disabled.
+- Login now applies a 15-minute email lockout after five failed attempts in a 15-minute window. The lockout applies to unknown emails too and clears after a successful login. The in-memory state is bounded; a shared limiter remains deferred until multi-process deployment.
+- Tests and builds were not run for this change.

@@ -1,9 +1,10 @@
 import os
 import secrets
-from collections import defaultdict, deque
+from collections import OrderedDict, defaultdict, deque
+from dataclasses import dataclass, field
 from threading import Lock
 from time import monotonic, time
-from typing import Annotated
+from typing import Annotated, NoReturn
 from uuid import uuid4
 
 import jwt
@@ -22,8 +23,20 @@ PASSWORDS = PasswordHasher()
 DUMMY_HASH = PASSWORDS.hash(secrets.token_hex(32))
 COOKIE = "horizon_session"
 SESSION_AGE = 7 * 24 * 60 * 60
-ATTEMPTS: dict[str, deque[float]] = defaultdict(deque)
+ATTEMPTS: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 RATE_LOCK = Lock()
+LOGIN_FAILURE_LIMIT = 5
+LOGIN_FAILURE_WINDOW = 15 * 60
+MAX_LOGIN_BUCKETS = 4096
+
+
+@dataclass
+class LoginFailureState:
+    failures: deque[float] = field(default_factory=deque)
+    locked_until: float = 0.0
+
+
+LOGIN_FAILURES: OrderedDict[str, LoginFailureState] = OrderedDict()
 
 
 def db():
@@ -50,20 +63,107 @@ def same_origin(request: Request):
         raise HTTPException(415, "Expected application/json")
 
 
+def require_signup_enabled():
+    configured = os.getenv("HORIZON_ALLOW_SIGNUP")
+    if configured is None:
+        enabled = os.getenv("HORIZON_ENV", "development").strip().lower() != "production"
+    else:
+        enabled = configured.strip() == "1"
+    if not enabled:
+        raise HTTPException(403, "Account registration is disabled")
+
+
+RATE_LIMIT = 12
+RATE_WINDOW = 60
+SWEEP_AT = 1024
+
+
 def rate_limit(request: Request):
+    """Use per-address, per-endpoint sliding windows and prune stale keys in batches."""
     now = monotonic()
-    address = request.client.host if request.client else "unknown"
+    key = (request.client.host if request.client else "unknown", request.url.path)
     with RATE_LOCK:
-        for key in list(ATTEMPTS):
-            bucket = ATTEMPTS[key]
-            while bucket and bucket[0] < now - 60:
-                bucket.popleft()
-            if not bucket:
-                del ATTEMPTS[key]
-        bucket = ATTEMPTS[address]
-        if len(bucket) >= 12:
+        bucket = ATTEMPTS[key]
+        while bucket and bucket[0] < now - RATE_WINDOW:
+            bucket.popleft()
+        if len(bucket) >= RATE_LIMIT:
             raise HTTPException(429, "Try again in a minute")
         bucket.append(now)
+        if len(ATTEMPTS) > SWEEP_AT:
+            stale = [
+                name for name, entries in ATTEMPTS.items()
+                if not entries or entries[-1] < now - RATE_WINDOW
+            ]
+            for name in stale:
+                del ATTEMPTS[name]
+
+
+def _prune_login_failures(state: LoginFailureState, now: float):
+    while state.failures and state.failures[0] <= now - LOGIN_FAILURE_WINDOW:
+        state.failures.popleft()
+    if state.locked_until <= now:
+        state.locked_until = 0.0
+
+
+def check_login_limit(email: str):
+    now = monotonic()
+    normalized_email = email.strip().lower()
+    with RATE_LOCK:
+        state = LOGIN_FAILURES.get(normalized_email)
+        if state is None:
+            return
+        _prune_login_failures(state, now)
+        if state.locked_until > now:
+            retry_after = max(1, int(state.locked_until - now) + 1)
+            raise HTTPException(
+                429,
+                "Too many sign-in attempts. Try again later.",
+                headers={"Retry-After": str(retry_after)},
+            )
+        if not state.failures:
+            del LOGIN_FAILURES[normalized_email]
+
+
+def record_login_failure(email: str) -> int | None:
+    now = monotonic()
+    normalized_email = email.strip().lower()
+    with RATE_LOCK:
+        state = LOGIN_FAILURES.get(normalized_email)
+        if state is None:
+            while len(LOGIN_FAILURES) >= MAX_LOGIN_BUCKETS:
+                oldest_email, oldest_state = next(iter(LOGIN_FAILURES.items()))
+                _prune_login_failures(oldest_state, now)
+                if oldest_state.failures or oldest_state.locked_until > now:
+                    LOGIN_FAILURES.popitem(last=False)
+                else:
+                    del LOGIN_FAILURES[oldest_email]
+            state = LoginFailureState()
+            LOGIN_FAILURES[normalized_email] = state
+        else:
+            LOGIN_FAILURES.move_to_end(normalized_email)
+            _prune_login_failures(state, now)
+
+        state.failures.append(now)
+        if len(state.failures) >= LOGIN_FAILURE_LIMIT:
+            state.locked_until = now + LOGIN_FAILURE_WINDOW
+            return LOGIN_FAILURE_WINDOW
+        return None
+
+
+def clear_login_failures(email: str):
+    with RATE_LOCK:
+        LOGIN_FAILURES.pop(email.strip().lower(), None)
+
+
+def reject_failed_login(email: str) -> NoReturn:
+    retry_after = record_login_failure(email)
+    if retry_after is not None:
+        raise HTTPException(
+            429,
+            "Too many sign-in attempts. Try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    raise HTTPException(401, "Invalid email or password")
 
 
 def issue_session(account: Account, session: Session, response: Response, key: str):
@@ -99,7 +199,11 @@ def current_session(request: Request, response: Response, session: Database) -> 
 SessionIdentity = Annotated[LoginSession, Depends(current_session)]
 
 
-@router.post("/auth/register", status_code=201, dependencies=[Depends(same_origin), Depends(rate_limit)])
+@router.post(
+    "/auth/register",
+    status_code=201,
+    dependencies=[Depends(require_signup_enabled), Depends(same_origin), Depends(rate_limit)],
+)
 def register(body: Credentials, session: Database, response: Response) -> Identity:
     key = secret()
     account = Account(id=str(uuid4()), email=body.email.lower(), password_hash=PASSWORDS.hash(body.password))
@@ -117,14 +221,17 @@ def register(body: Credentials, session: Database, response: Response) -> Identi
 
 @router.post("/auth/login", dependencies=[Depends(same_origin), Depends(rate_limit)])
 def login(body: Credentials, session: Database, response: Response) -> Identity:
+    email = body.email.lower()
+    check_login_limit(email)
     key = secret()
-    account = session.scalar(select(Account).where(Account.email == body.email.lower()))
+    account = session.scalar(select(Account).where(Account.email == email))
     try:
         PASSWORDS.verify(account.password_hash if account else DUMMY_HASH, body.password)
-    except VerificationError as error:
-        raise HTTPException(401, "Invalid email or password") from error
+    except VerificationError:
+        reject_failed_login(email)
     if not account:
-        raise HTTPException(401, "Invalid email or password")
+        reject_failed_login(email)
+    clear_login_failures(email)
     issue_session(account, session, response, key)
     response.headers["Cache-Control"] = "no-store"
     return Identity(id=account.id, email=account.email)

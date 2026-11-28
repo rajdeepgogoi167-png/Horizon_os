@@ -9,7 +9,10 @@ services:
       HORIZON_JWT_SECRET: ${HORIZON_JWT_SECRET:?Set HORIZON_JWT_SECRET}
       HORIZON_SECURE_COOKIE: "1"
       HORIZON_ALLOWED_ORIGINS: ${HORIZON_ALLOWED_ORIGINS:?Set HORIZON_ALLOWED_ORIGINS to the public HTTPS origin}
+      HORIZON_ALLOW_SIGNUP: ${HORIZON_ALLOW_SIGNUP:-0}
       HORIZON_SERVE_FRONTEND: "1"
+      # Trust X-Forwarded-For only from the reverse proxy's container-visible address range.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.16.0.0/12}
     depends_on:
       database:
         condition: service_healthy
@@ -42,6 +45,7 @@ services:
       PGDATABASE: horizon_os
       PGUSER: horizon
       PGPASSWORD: ${HORIZON_DB_PASSWORD:?Set HORIZON_DB_PASSWORD}
+      HORIZON_BACKUP_KEEP_DAYS: ${HORIZON_BACKUP_KEEP_DAYS:-14}
     volumes:
       - ./backend/backups:/backups
       - ./backend/scripts/backup.sh:/backup.sh:ro

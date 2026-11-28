@@ -78,3 +78,14 @@ Five palettes were evaluated:
 - Use a 60/30/10 visual balance for the default dark theme. Black and charcoal form the canvas, navigation, and most tiles. White gives page headings and featured tiles contrast, and orange marks interaction and selection.
 - Keep the light theme and saved theme preferences. Use the existing project color identifiers with new orange, white, and charcoal covers so existing projects render in the new palette.
 - Use a richer orange on dark surfaces and a deeper orange on white surfaces for legible labels and focus rings.
+
+## Backend deployment hardening · 29 November 2026
+
+- Authentication requests are limited to 12 per client address per endpoint in a 60-second in-memory sliding window. This is per process; deployments needing a shared limit across replicas still need a distributed store.
+- Compose trusts `X-Forwarded-For` from `172.16.0.0/12` by default so the app can rate-limit the visitor address behind a Docker-network reverse proxy. Set `FORWARDED_ALLOW_IPS` to the actual proxy address or network for each deployment.
+- Daily PostgreSQL backups retain 14 days by default. Set `HORIZON_BACKUP_KEEP_DAYS` to tune the local backup volume retention.
+
+## Account access hardening · 29 November 2026
+
+- Registration is enabled by default outside production and disabled by default in production. The Compose production default is `HORIZON_ALLOW_SIGNUP=0`; set it to `1` temporarily to create an account, then turn it off again.
+- Five failed sign-ins for the same normalized email within 15 minutes start a 15-minute lockout. The same behavior applies to unknown email addresses to avoid exposing account existence. State is in process memory and bounded to 4,096 recent email buckets.
