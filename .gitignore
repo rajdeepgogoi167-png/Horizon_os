@@ -1,0 +1,15 @@
+/upload/
+/.codex/*
+!/.codex/*.example
+/.cursor/*
+!/.cursor/*.example
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+.horizon-dev.db*
+/backend/backups/

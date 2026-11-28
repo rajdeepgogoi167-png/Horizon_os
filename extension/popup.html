@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Capture to Horizon OS</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <h1>Save to Horizon OS</h1>
+      <p id="page">Reading the current tab…</p>
+      <form>
+        <label>Workspace address <input type="url" name="workspace" value="http://127.0.0.1:8000/" required></label>
+        <button type="submit">Open link capture</button>
+      </form>
+      <p id="status" role="status"></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

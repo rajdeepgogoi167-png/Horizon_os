@@ -1,0 +1,32 @@
+services:
+  database:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: horizon_os
+      POSTGRES_USER: horizon
+      POSTGRES_PASSWORD: ${HORIZON_DB_PASSWORD:?Set HORIZON_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U horizon -d horizon_os"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  backup:
+    image: postgres:16
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      PGHOST: database
+      PGDATABASE: horizon_os
+      PGUSER: horizon
+      PGPASSWORD: ${HORIZON_DB_PASSWORD:?Set HORIZON_DB_PASSWORD}
+    volumes:
+      - ./backend/backups:/backups
+      - ./backend/scripts/backup.sh:/backup.sh:ro
+    command: ["sh", "/backup.sh"]
+volumes:
+  database:

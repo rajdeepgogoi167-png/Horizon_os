@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Capture to Horizon OS",
+  "version": "0.4.0",
+  "description": "Send the current page to the Horizon OS link capture dialog.",
+  "permissions": ["activeTab", "storage"],
+  "action": { "default_popup": "popup.html", "default_title": "Capture to Horizon OS" }
+}
