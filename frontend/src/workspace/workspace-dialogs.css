@@ -1,0 +1,195 @@
+.modal.bento-modal {
+  width: min(560px, calc(100vw - 24px));
+  background: var(--canvas);
+  border-radius: var(--radius-xl);
+  overscroll-behavior: contain;
+}
+
+.bento-modal-layout,
+.bento-modal .editor {
+  display: grid;
+  gap: 8px;
+}
+
+.bento-modal-layout {
+  padding: 8px;
+}
+
+.bento-modal .bento-card {
+  --bento-card-radius: var(--radius-md);
+  --bento-card-outline: var(--line);
+  background-image: none;
+  box-shadow: none;
+}
+
+.bento-modal .modal-head {
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--hero);
+  color: var(--hero-text);
+  border-color: var(--hero-line);
+}
+
+.bento-modal .modal-head h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(18px, 4.6vw, 22px);
+  line-height: 1.15;
+}
+
+.bento-modal .modal-icon,
+.bento-modal .modal-head .icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  background: var(--hero-surface);
+  color: var(--hero-text);
+  border: 1px solid var(--hero-line);
+  border-radius: var(--radius-sm);
+}
+
+.bento-modal .modal-head .icon-button:hover {
+  background: var(--hero-line);
+}
+
+.bento-modal .modal-icon {
+  color: var(--hero-accent);
+}
+
+.bento-modal .modal-head .icon-button:focus-visible {
+  outline-color: var(--hero-accent);
+}
+
+.bento-modal .editor {
+  padding: 0;
+}
+
+.bento-modal .modal-tile {
+  padding: clamp(10px, 2.6vw, 15px);
+}
+
+.modal-fields {
+  display: grid;
+  gap: 10px;
+}
+
+.modal-fields :is(label, .rich-note) {
+  min-width: 0;
+}
+
+.bento-modal .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bento-modal .form-grid > :only-child {
+  grid-column: 1 / -1;
+}
+
+.modal-link-field {
+  display: grid;
+  align-items: end;
+  gap: 8px;
+}
+
+.modal-link-field .button {
+  justify-self: start;
+}
+
+.modal-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.bento-modal .check-label {
+  min-height: 32px;
+}
+
+.bento-modal .check-label input {
+  flex-shrink: 0;
+}
+
+.bento-modal .modal-kind-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: var(--radius-md);
+}
+
+.bento-modal .modal-kind-switch button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding-inline: 5px;
+}
+
+.bento-modal .modal-kind-switch button[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.bento-modal .modal-foot {
+  margin: 0;
+}
+
+.bento-modal .form-error {
+  margin: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: var(--radius-md);
+}
+
+.bento-modal :is(input:not([type='checkbox']), select, textarea, .tiptap):focus-visible {
+  box-shadow: 0 0 0 2px var(--ring-focus);
+}
+
+.bento-modal .note-tools {
+  flex-wrap: wrap;
+}
+
+.modal-account-email {
+  overflow-wrap: anywhere;
+}
+
+.bento-modal .search-results {
+  display: grid;
+  gap: 3px;
+  padding: 6px;
+}
+
+.bento-modal .search-results button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  min-height: 44px;
+}
+
+.bento-modal .search-results button > svg {
+  color: var(--muted);
+}
+
+.bento-modal .search-results button > svg:last-child {
+  color: var(--accent);
+}
+
+.bento-modal .search-results button:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (min-width: 480px) {
+  .modal-link-field:has(.button) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .modal-link-field .button {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 359px) {
+  .bento-modal .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

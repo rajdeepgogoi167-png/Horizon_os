@@ -1,6 +1,6 @@
 # Horizon OS
 
-A personal workspace for tasks, notes, saved links, projects, and daily focus. The app opens in the interactive **Horizon Studio**. Select a room object to send the red car to that destination. Open the room menu and choose **Open 2D workspace** for the keyboard-first interface.
+A personal workspace for tasks, notes, saved links, projects, and daily focus. The app opens in the interactive **Horizon Studio**. Select a room object to send the orange car to that destination. Open the room menu and choose **Open 2D workspace** for the keyboard-first interface.
 
 ## Start the bundled build
 
@@ -45,7 +45,7 @@ The studio supports mouse orbit, zoom, touch, and point-and-click navigation. Th
 
 ## PostgreSQL and backups
 
-Set `HORIZON_DB_PASSWORD` and start the database and backup containers with `docker compose up -d`. Set `HORIZON_DATABASE_URL` to `postgresql+psycopg://horizon:PASSWORD@127.0.0.1:5432/horizon_os` with the URL-encoded password. From `backend`, run `.venv/bin/alembic upgrade head` before starting the app. The backup container creates a private custom-format dump in `backend/backups` daily, with a catalog check before completing each file. Test restore into a disposable database before relying on backups.
+For a containerized deployment, set `HORIZON_DB_PASSWORD`, `HORIZON_DATABASE_URL` (use host `database` and URL-encode the password), `HORIZON_JWT_SECRET` (at least 32 random characters), and `HORIZON_ALLOWED_ORIGINS` (the exact public HTTPS origin), then run `docker compose up --build -d`. The app image builds the frontend, applies Alembic migrations, and starts the API as an unprivileged user. Port 8000 binds to loopback; put a TLS reverse proxy in front of it. The backup container creates a private custom-format dump in `backend/backups` daily, with a catalog check before completing each file. Test restore into a disposable database before relying on backups.
 
 SQLite is available for local development when the PostgreSQL URL is absent. Account writes use revision checks, and offline edits queue in IndexedDB until the connection returns. Use **Data & export** to download JSON and Markdown in a ZIP.
 

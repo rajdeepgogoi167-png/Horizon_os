@@ -5,10 +5,10 @@ import * as THREE from 'three'
 import { cn } from '@/lib/utils'
 
 type DottedSurfaceProps = Omit<ComponentProps<'div'>,'ref'> & {
-  size?: number; opacity?: number; sizeAttenuation?: boolean; vertexColors?: boolean
+  size?: number; opacity?: number; sizeAttenuation?: boolean; vertexColors?: boolean; animated?: boolean
 }
 
-export function DottedSurface({className, size=8, opacity=.8, sizeAttenuation=true, vertexColors=true, ...props}: DottedSurfaceProps) {
+export function DottedSurface({className, size=8, opacity=.8, sizeAttenuation=true, vertexColors=true, animated=true, ...props}: DottedSurfaceProps) {
   const host = useRef<HTMLDivElement>(null)
   const {resolvedTheme} = useTheme()
   useEffect(() => {
@@ -19,8 +19,8 @@ export function DottedSurface({className, size=8, opacity=.8, sizeAttenuation=tr
     catch { el.dataset.fallback='true'; return }
     delete el.dataset.fallback
     const scene = new THREE.Scene()
-    const dark = resolvedTheme === 'dark'
-    scene.fog = new THREE.Fog(dark ? 0x252526 : 0xfff9eb,2000,10000)
+    const palette = getComputedStyle(el)
+    scene.fog = new THREE.Fog(palette.getPropertyValue('--canvas').trim(),2000,10000)
     const camera = new THREE.PerspectiveCamera(60,1,1,10000)
     camera.position.set(0,355,1220)
     renderer.setPixelRatio(Math.min(devicePixelRatio,2))
@@ -29,7 +29,7 @@ export function DottedSurface({className, size=8, opacity=.8, sizeAttenuation=tr
     const rows=40, columns=60
     const positions = new Float32Array(rows*columns*3)
     const colors = new Float32Array(positions.length)
-    const ink = new THREE.Color(dark ? 0xc8c8c8 : 0x252526)
+    const ink = new THREE.Color(palette.getPropertyValue('--ink').trim())
     for(let x=0;x<rows;x++) for(let z=0;z<columns;z++){
       const i=(x*columns+z)*3
       positions[i]=(x-rows/2)*150
@@ -45,7 +45,7 @@ export function DottedSurface({className, size=8, opacity=.8, sizeAttenuation=tr
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     let visible=true
     function render(time:number){
-      const phase=motion.matches ? 0 : time*.003
+      const phase=animated && !motion.matches ? time*.003 : 0
       for(let x=0;x<rows;x++) for(let z=0;z<columns;z++) positions[(x*columns+z)*3+1]=50*(Math.sin((x+phase)*.3)+Math.sin((z+phase)*.5))
       position.needsUpdate=true
       renderer.render(scene,camera)
@@ -57,7 +57,7 @@ export function DottedSurface({className, size=8, opacity=.8, sizeAttenuation=tr
       camera.updateProjectionMatrix()
       renderer.setSize(el.clientWidth,el.clientHeight,false)
       render(performance.now())
-      if(!motion.matches) renderer.setAnimationLoop(render)
+      if(animated && !motion.matches) renderer.setAnimationLoop(render)
     }
     const resize=new ResizeObserver(refresh)
     resize.observe(el)
@@ -71,7 +71,7 @@ export function DottedSurface({className, size=8, opacity=.8, sizeAttenuation=tr
       motion.removeEventListener('change',refresh);document.removeEventListener('visibilitychange',refresh)
       renderer.setAnimationLoop(null);geometry.dispose();material.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()
     }
-  },[resolvedTheme,size,opacity,sizeAttenuation,vertexColors])
+  },[resolvedTheme,size,opacity,sizeAttenuation,vertexColors,animated])
   return <div ref={host} aria-hidden="true" className={cn('dot-field pointer-events-none absolute inset-0',className)} {...props}/>
 }
 export default DottedSurface

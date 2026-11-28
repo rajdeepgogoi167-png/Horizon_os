@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { studioColors } from './palette'
 
 export async function createToss(scene: T.Scene) {
   const { default: RAPIER } = await import('@dimforge/rapier3d-compat')
@@ -11,7 +12,7 @@ export async function createToss(scene: T.Scene) {
   body.setLinvel({ x: 4.22, y: 2.66, z: 1.51 }, true)
   body.setAngvel({ x: .1, y: 3, z: 1.2 }, true)
   const geometry = new T.BoxGeometry(.46, .046, .30)
-  const material = new T.MeshStandardMaterial({ color: 0xffdf9f, emissive: 0x8b6440, emissiveIntensity: .3 })
+  const material = new T.MeshStandardMaterial({ color: studioColors.orange, emissive: studioColors.orange, emissiveIntensity: .12 })
   const envelope = new T.Mesh(geometry, material)
   envelope.castShadow = true
   scene.add(envelope)

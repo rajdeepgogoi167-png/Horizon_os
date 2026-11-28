@@ -1,321 +1,174 @@
-"use client";
-import { useState, useEffect, useRef } from "react";
-import { ArrowRight, Link, Zap } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useEffect, useId, useRef, useState, type ElementType } from 'react'
+import { ArrowRight, Link2, Pause, Play, Zap } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import './radial-orbital-timeline.css'
 
-interface TimelineItem {
-  id: number;
-  title: string;
-  date: string;
-  content: string;
-  category: string;
-  icon: React.ElementType;
-  relatedIds: number[];
-  status: "completed" | "in-progress" | "pending";
-  energy: number;
+type NodeId = string | number
+
+export type TimelineItem = {
+  id: NodeId
+  title: string
+  date: string
+  icon: ElementType
+  status: 'completed' | 'in-progress' | 'pending'
+  content?: string
+  dateTime?: string
+  relatedIds?: NodeId[]
+  energy?: number
 }
 
-interface RadialOrbitalTimelineProps {
-  timelineData: TimelineItem[];
-}
+const statuses = { completed: 'Complete', 'in-progress': 'In progress', pending: 'To do' }
+const motionPreference = '(prefers-reduced-motion: reduce)'
 
 export default function RadialOrbitalTimeline({
   timelineData,
-}: RadialOrbitalTimelineProps) {
-  const [expandedItems, setExpandedItems] = useState<Record<number, boolean>>(
-    {}
-  );
-  const [viewMode, setViewMode] = useState<"orbital">("orbital");
-  const [rotationAngle, setRotationAngle] = useState<number>(0);
-  const [autoRotate, setAutoRotate] = useState<boolean>(true);
-  const [pulseEffect, setPulseEffect] = useState<Record<number, boolean>>({});
-  const [centerOffset, setCenterOffset] = useState<{ x: number; y: number }>({
-    x: 0,
-    y: 0,
-  });
-  const [activeNodeId, setActiveNodeId] = useState<number | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const orbitRef = useRef<HTMLDivElement>(null);
-  const nodeRefs = useRef<Record<number, HTMLDivElement | null>>({});
-
-  const handleContainerClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === containerRef.current || e.target === orbitRef.current) {
-      setExpandedItems({});
-      setActiveNodeId(null);
-      setPulseEffect({});
-      setAutoRotate(true);
-    }
-  };
-
-  const toggleItem = (id: number) => {
-    const opening = activeNodeId !== id;
-    setExpandedItems(opening ? { [id]: true } : {});
-    setActiveNodeId(opening ? id : null);
-    setAutoRotate(!opening);
-    setPulseEffect(opening ? Object.fromEntries(getRelatedItems(id).map(key => [key, true])) : {});
-    if (opening) centerViewOnNode(id);
-  };
+  onOpenItem,
+  autoRotate = true,
+}: {
+  timelineData: TimelineItem[]
+  onOpenItem?: (id: NodeId) => void
+  autoRotate?: boolean
+}) {
+  const id = useId()
+  const [activeId, setActiveId] = useState<NodeId | null>(null)
+  const [rotating, setRotating] = useState(autoRotate)
+  const [focused, setFocused] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(() => matchMedia(motionPreference).matches)
+  const nodes = useRef(new Map<NodeId, HTMLButtonElement>())
+  const angleRef = useRef(0)
+  const activeIndex = timelineData.findIndex(item => item.id === activeId)
+  const active = timelineData[activeIndex]
+  const orbiting = rotating && !focused && !reducedMotion && !active
+  const connected = active ? timelineData.filter(item => active.relatedIds?.includes(item.id)) : []
 
   useEffect(() => {
-    let rotationTimer: ReturnType<typeof setInterval>;
+    const preference = matchMedia(motionPreference)
+    function update() { setReducedMotion(preference.matches) }
+    preference.addEventListener('change', update)
+    return () => preference.removeEventListener('change', update)
+  }, [])
 
-    if (autoRotate && !matchMedia("(prefers-reduced-motion: reduce)").matches && viewMode === "orbital") {
-      rotationTimer = setInterval(() => {
-        setRotationAngle((prev) => {
-          const newAngle = (prev + 0.3) % 360;
-          return Number(newAngle.toFixed(3));
-        });
-      }, 50);
+  // Smooth RAF-driven orbital motion with zero React state re-renders per frame
+  useEffect(() => {
+    if (!orbiting || !timelineData.length) return
+    let raf = 0
+    let last = performance.now()
+    const step = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      angleRef.current = (angleRef.current + dt * 9) % 360
+      timelineData.forEach((item, index) => {
+        const el = nodes.current.get(item.id)
+        if (!el) return
+        const rad = ((index * 360) / timelineData.length + angleRef.current) * (Math.PI / 180)
+        el.style.left = `${50 + 37 * Math.cos(rad)}%`
+        el.style.top = `${50 + 37 * Math.sin(rad)}%`
+      })
+      raf = requestAnimationFrame(step)
     }
-
-    return () => {
-      if (rotationTimer) {
-        clearInterval(rotationTimer);
-      }
-    };
-  }, [autoRotate, viewMode]);
-
-  const centerViewOnNode = (nodeId: number) => {
-    if (viewMode !== "orbital" || !nodeRefs.current[nodeId]) return;
-
-    const nodeIndex = timelineData.findIndex((item) => item.id === nodeId);
-    const totalNodes = timelineData.length;
-    const targetAngle = (nodeIndex / totalNodes) * 360;
-
-    setRotationAngle(270 - targetAngle);
-  };
-
-  const calculateNodePosition = (index: number, total: number) => {
-    const angle = ((index / total) * 360 + rotationAngle) % 360;
-    const radius = Math.min(175, (containerRef.current?.clientWidth ?? 500) * 0.31);
-    const radian = (angle * Math.PI) / 180;
-
-    const x = radius * Math.cos(radian) + centerOffset.x;
-    const y = radius * Math.sin(radian) + centerOffset.y;
-
-    const zIndex = Math.round(100 + 50 * Math.cos(radian));
-    const opacity = Math.max(
-      0.4,
-      Math.min(1, 0.4 + 0.6 * ((1 + Math.sin(radian)) / 2))
-    );
-
-    return { x, y, angle, zIndex, opacity };
-  };
-
-  const getRelatedItems = (itemId: number): number[] => {
-    const currentItem = timelineData.find((item) => item.id === itemId);
-    return currentItem ? currentItem.relatedIds : [];
-  };
-
-  const isRelatedToActive = (itemId: number): boolean => {
-    if (!activeNodeId) return false;
-    const relatedItems = getRelatedItems(activeNodeId);
-    return relatedItems.includes(itemId);
-  };
-
-  const getStatusStyles = (status: TimelineItem["status"]): string => {
-    switch (status) {
-      case "completed":
-        return "text-white bg-black border-white";
-      case "in-progress":
-        return "text-black bg-white border-black";
-      case "pending":
-        return "text-white bg-black/40 border-white/50";
-      default:
-        return "text-white bg-black/40 border-white/50";
-    }
-  };
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [orbiting, timelineData])
 
   return (
     <div
-      className="w-full h-[680px] text-white flex flex-col items-center justify-center bg-black overflow-hidden"
-      ref={containerRef}
-      onClick={handleContainerClick}
+      className="orbit-timeline"
+      data-orbiting={orbiting}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
+      }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && active) {
+          nodes.current.get(active.id)?.focus()
+          setActiveId(null)
+        }
+      }}
     >
-      <div className="relative w-full max-w-4xl h-full flex items-center justify-center">
-        <div
-          className="absolute w-full h-full flex items-center justify-center"
-          ref={orbitRef}
-          style={{
-            perspective: "1000px",
-            transform: `translate(${centerOffset.x}px, ${centerOffset.y}px)`,
-          }}
-        >
-          <div className="absolute w-16 h-16 rounded-full bg-gradient-to-br from-[#c21515] via-[#bf9873] to-[#596966] animate-pulse flex items-center justify-center z-10">
-            <div className="absolute w-20 h-20 rounded-full border border-white/20 animate-ping opacity-70"></div>
-            <div
-              className="absolute w-24 h-24 rounded-full border border-white/10 animate-ping opacity-50"
-              style={{ animationDelay: "0.5s" }}
-            ></div>
-            <div className="w-8 h-8 rounded-full bg-white/80 backdrop-blur-md"></div>
-          </div>
-
-          <div className="absolute w-96 h-96 rounded-full border border-white/10"></div>
-
-          {timelineData.map((item, index) => {
-            const position = calculateNodePosition(index, timelineData.length);
-            const isExpanded = expandedItems[item.id];
-            const isRelated = isRelatedToActive(item.id);
-            const isPulsing = pulseEffect[item.id];
-            const Icon = item.icon;
-
-            const nodeStyle = {
-              transform: `translate(${position.x}px, ${position.y}px)`,
-              zIndex: isExpanded ? 200 : position.zIndex,
-              opacity: isExpanded ? 1 : position.opacity,
-            };
-
-            return (
-              <div
-                key={item.id}
-                ref={(el) => { nodeRefs.current[item.id] = el }}
-                className="absolute transition-all duration-700 cursor-pointer"
-                tabIndex={0} role="button" aria-label={item.title} aria-expanded={!!isExpanded}
-                onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggleItem(item.id) } }}
-                style={nodeStyle}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleItem(item.id);
-                }}
-              >
-                <div
-                  className={`absolute rounded-full -inset-1 ${
-                    isPulsing ? "animate-pulse duration-1000" : ""
-                  }`}
-                  style={{
-                    background: `radial-gradient(circle, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 70%)`,
-                    width: `${item.energy * 0.5 + 40}px`,
-                    height: `${item.energy * 0.5 + 40}px`,
-                    left: `-${(item.energy * 0.5 + 40 - 40) / 2}px`,
-                    top: `-${(item.energy * 0.5 + 40 - 40) / 2}px`,
-                  }}
-                ></div>
-
-                <div
-                  className={`
-                  w-10 h-10 rounded-full flex items-center justify-center
-                  ${
-                    isExpanded
-                      ? "bg-white text-black"
-                      : isRelated
-                      ? "bg-white/50 text-black"
-                      : "bg-black text-white"
-                  }
-                  border-2 
-                  ${
-                    isExpanded
-                      ? "border-white shadow-lg shadow-white/30"
-                      : isRelated
-                      ? "border-white animate-pulse"
-                      : "border-white/40"
-                  }
-                  transition-all duration-300 transform
-                  ${isExpanded ? "scale-150" : ""}
-                `}
-                >
-                  <Icon size={16} />
-                </div>
-
-                <div
-                  className={`
-                  absolute top-12  whitespace-nowrap
-                  text-xs font-semibold tracking-wider
-                  transition-all duration-300
-                  ${isExpanded ? "text-white scale-125" : "text-white/70"}
-                `}
-                >
-                  {item.title}
-                </div>
-
-                {isExpanded && (
-                  <Card className="absolute top-20 left-1/2 -translate-x-1/2 w-64 bg-black/90 backdrop-blur-lg border-white/30 shadow-xl shadow-white/10 overflow-visible">
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-px h-3 bg-white/50"></div>
-                    <CardHeader className="pb-2">
-                      <div className="flex justify-between items-center">
-                        <Badge
-                          className={`px-2 text-xs ${getStatusStyles(
-                            item.status
-                          )}`}
-                        >
-                          {item.status === "completed"
-                            ? "COMPLETE"
-                            : item.status === "in-progress"
-                            ? "IN PROGRESS"
-                            : "PENDING"}
-                        </Badge>
-                        <span className="text-xs font-mono text-white/50">
-                          {item.date}
-                        </span>
-                      </div>
-                      <CardTitle className="text-sm mt-2">
-                        {item.title}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-xs text-white/80">
-                      <p>{item.content}</p>
-
-                      <div className="mt-4 pt-3 border-t border-white/10">
-                        <div className="flex justify-between items-center text-xs mb-1">
-                          <span className="flex items-center">
-                            <Zap size={10} className="mr-1" />
-                            Energy Level
-                          </span>
-                          <span className="font-mono">{item.energy}%</span>
-                        </div>
-                        <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-gradient-to-r from-[#bf9873] to-[#c21515]"
-                            style={{ width: `${item.energy}%` }}
-                          ></div>
-                        </div>
-                      </div>
-
-                      {item.relatedIds.length > 0 && (
-                        <div className="mt-4 pt-3 border-t border-white/10">
-                          <div className="flex items-center mb-2">
-                            <Link size={10} className="text-white/70 mr-1" />
-                            <h4 className="text-xs uppercase tracking-wider font-medium text-white/70">
-                              Connected Nodes
-                            </h4>
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {item.relatedIds.map((relatedId) => {
-                              const relatedItem = timelineData.find(
-                                (i) => i.id === relatedId
-                              );
-                              return (
-                                <Button
-                                  key={relatedId}
-                                  variant="outline"
-                                  size="sm"
-                                  className="flex items-center h-6 px-2 py-0 text-xs rounded-none border-white/20 bg-transparent hover:bg-white/10 text-white/80 hover:text-white transition-all"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    toggleItem(relatedId);
-                                  }}
-                                >
-                                  {relatedItem?.title}
-                                  <ArrowRight
-                                    size={8}
-                                    className="ml-1 text-white/60"
-                                  />
-                                </Button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
-            );
-          })}
-        </div>
+      {autoRotate && !reducedMotion && (
+        <Button type="button" variant="outline" size="sm" className="orbit-playback" onClick={() => setRotating(previous => !previous)}>
+          {rotating ? <Pause size={14} /> : <Play size={14} />}
+          {rotating ? 'Pause rotation' : 'Resume rotation'}
+        </Button>
+      )}
+      <div className="orbit-plot">
+        <div className="orbit-ring" aria-hidden="true" />
+        <div className="orbit-core" aria-hidden="true"><span /></div>
+        {timelineData.map((item, index) => {
+          const expanded = item.id === active?.id
+          const offset = active ? 90 - (activeIndex * 360) / timelineData.length : angleRef.current
+          const angle = (((index * 360) / timelineData.length + offset) * Math.PI) / 180
+          const Icon = item.icon
+          return (
+            <button
+              key={item.id}
+              type="button"
+              ref={node => {
+                if (node) nodes.current.set(item.id, node)
+                else nodes.current.delete(item.id)
+              }}
+              className="orbit-node"
+              aria-label={item.title}
+              aria-expanded={expanded}
+              aria-controls={expanded ? id : undefined}
+              data-related={connected.includes(item)}
+              style={{ left: `${50 + 37 * Math.cos(angle)}%`, top: `${50 + 37 * Math.sin(angle)}%` }}
+              onClick={() => setActiveId(expanded ? null : item.id)}
+            >
+              <Icon size={17} aria-hidden="true" />
+              <span aria-hidden="true">{item.title}</span>
+            </button>
+          )
+        })}
       </div>
+      {active && (
+        <Card id={id} className="orbit-detail">
+          <CardHeader className="orbit-detail-header">
+            <div className="orbit-detail-meta">
+              <Badge variant="outline" data-status={active.status}>{statuses[active.status]}</Badge>
+              <time dateTime={active.dateTime}>{active.date}</time>
+            </div>
+            <CardTitle className="orbit-detail-title">{active.title}</CardTitle>
+          </CardHeader>
+          <CardContent className="orbit-detail-body">
+            {active.content && <p>{active.content}</p>}
+            {active.energy !== undefined && (
+              <div className="orbit-energy">
+                <span><Zap size={12} /> Energy level</span>
+                <span>{active.energy}%</span>
+                <progress aria-label="Energy level" max={100} value={active.energy} />
+              </div>
+            )}
+            {connected.length > 0 && (
+              <div className="orbit-connections">
+                <span><Link2 size={12} /> Connected nodes</span>
+                {connected.map(item => (
+                  <Button
+                    key={item.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setActiveId(item.id)
+                      nodes.current.get(item.id)?.focus()
+                    }}
+                  >
+                    {item.title}
+                    <ArrowRight size={13} />
+                  </Button>
+                ))}
+              </div>
+            )}
+            {onOpenItem && (
+              <Button type="button" variant="outline" size="sm" onClick={() => onOpenItem(active.id)}>
+                Edit task <ArrowRight size={14} />
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
-  );
+  )
 }
-

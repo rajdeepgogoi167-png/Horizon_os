@@ -199,7 +199,7 @@ function Eye({
           {[...Array(6)].map((_, i) => (
             <div
               key={i}
-              className="absolute bg-red-500"
+              className="absolute bg-[var(--accent)]"
               style={{
                 width: "1px",
                 height: eyeSize * 0.4,

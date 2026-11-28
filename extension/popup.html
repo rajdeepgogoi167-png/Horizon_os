@@ -8,13 +8,20 @@
   </head>
   <body>
     <main>
-      <h1>Save to Horizon OS</h1>
-      <p id="page">Reading the current tab…</p>
+      <header class="capture-heading">
+        <h1>Save to Horizon OS</h1>
+      </header>
+      <section class="capture-tile" aria-labelledby="current-tab-title">
+        <h2 id="current-tab-title">Current tab</h2>
+        <p id="page">Reading the current tab…</p>
+      </section>
       <form>
-        <label>Workspace address <input type="url" name="workspace" value="http://127.0.0.1:8000/" required></label>
+        <div class="capture-tile workspace-tile">
+          <label>Workspace address <input type="url" name="workspace" value="http://127.0.0.1:8000/" required></label>
+          <p id="status" role="status"></p>
+        </div>
         <button type="submit">Open link capture</button>
       </form>
-      <p id="status" role="status"></p>
     </main>
     <script src="popup.js"></script>
   </body>

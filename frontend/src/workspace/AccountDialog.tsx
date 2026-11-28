@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { CircleUserRound } from 'lucide-react'
 import { Modal } from './Modal'
 import type { Identity } from './account'
 
@@ -27,16 +28,21 @@ export function AccountDialog({ account, signIn, signOut, close }: {
     }
   }
 
-  return <Modal title={account ? 'Workspace account' : register ? 'Create an account' : 'Sign in'} close={close}>
+  return <Modal title={account ? 'Workspace account' : register ? 'Create an account' : 'Sign in'} icon={CircleUserRound} close={close}>
     <form className="editor" onSubmit={submit}>
-      {account ? <p>{account.email}</p> : <>
-        <label>Email<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
-        <label>Password<input name="password" type="password" required minLength={10} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} /></label>
-        {register && <label className="check-label"><input type="checkbox" name="import" /> Copy this browser’s workspace into the account</label>}
-        <button type="button" className="toggle-account" onClick={() => { setRegister(!register); setError('') }}>{register ? 'Already have an account? Sign in' : 'Create an account'}</button>
-      </>}
-      {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="modal-foot"><button type="button" className="button secondary" onClick={close}>Cancel</button><button className="button primary" disabled={busy}>{account ? 'Sign out' : register ? 'Register' : 'Sign in'}</button></div>
+      <div className="bento-card modal-tile modal-fields">
+        {account ? <p className="modal-account-email">{account.email}</p> : <>
+          <label>Email<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
+          <label>Password<input name="password" type="password" required minLength={10} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} /></label>
+          {register && <label className="check-label"><input type="checkbox" name="import" /> Copy this browser’s workspace into the account</label>}
+          <button type="button" className="toggle-account" onClick={() => { setRegister(!register); setError('') }}>{register ? 'Already have an account? Sign in' : 'Create an account'}</button>
+        </>}
+      </div>
+      {error && <p className="form-error modal-tile" role="alert">{error}</p>}
+      <div className="modal-foot bento-card modal-tile">
+        <button type="button" className="button secondary" onClick={close}>Cancel</button>
+        <button type="submit" className="button primary" disabled={busy}>{account ? 'Sign out' : register ? 'Register' : 'Sign in'}</button>
+      </div>
     </form>
   </Modal>
 }

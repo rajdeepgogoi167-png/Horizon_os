@@ -6,7 +6,7 @@ import './index.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ThemeProvider attribute="data-theme" storageKey="horizon-os.theme" defaultTheme="system"><App /></ThemeProvider>
+    <ThemeProvider attribute="data-theme" storageKey="horizon-os.theme" defaultTheme="dark"><App /></ThemeProvider>
   </StrictMode>,
 )
 

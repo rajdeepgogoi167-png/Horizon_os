@@ -20,3 +20,61 @@ Build and validate the dashboard, navigation, keyboard search and core item work
 - Keep the generative assistant opt-in and optional. Local cited retrieval works without credentials. The provider receives the prompt and matching excerpts only after explicit per-question consent.
 
 The startup route opens directly into the studio after a short loading screen. Selecting a station summons an original red toy car which drives automatically and opens the existing workspace route on arrival. Reduced motion parks it immediately. A compact menu retains the other views and studio controls.
+
+## Workspace component integration · 28 November 2026
+
+- Reuse the Studio event calendar and Bento styles on Calendar and Today with the current workspace’s tasks and projects. Derive weekly completion counts from recorded completion dates.
+- Put the orbital timeline in each project’s Timeline view. Show dated tasks using their recorded completion date or due date. Keep Items as the default view so all project records remain easy to reach.
+- Render a static dotted wave behind the 2D workspace. Keep the animated version available in Component Studio.
+- Reuse the Links bookshelf above Inbox, Tasks, Links, Notes, and Projects. Each shelf follows the visible records. Books open the existing item editor, saved website, or project. Show the shelf on a project’s Items view and give its Timeline view the full content area.
+
+## Workspace-wide Bento layout · 28 November 2026
+
+- Apply the shared Bento cards to 2D collections, tool screens, Component Studio previews, and the project timeline. Pair each collection’s shelf and list when there is room. Stack them on smaller screens and give the Kanban columns their own tiles.
+- Use charcoal, sand, and electric blue in both workspace themes. Target a 60/30/10 visual balance by giving charcoal the canvas and navigation, sand selected Bento surfaces, and electric blue the interaction accents. Scope the new tokens to the 2D workspace so the spatial modes retain their studio palette.
+
+## UI/UX Quality Upgrade · 29 November 2026
+
+**Colour palette selected: Obsidian & Warm Ivory with Vermilion accents**
+
+Five palettes were evaluated:
+1. Obsidian + warm ivory + vermilion — selected: high contrast, editorial warmth, pairs with 3D environments, single strong accent avoids noise
+2. Graphite + champagne titanium — rejected: insufficient contrast in dark mode
+3. Deep charcoal + electric lime — rejected: aggressive, low long-term usability, poor bento grid compatibility
+4. Warm black + burnt copper — rejected: mid-range contrast, copper oxidises poorly across surfaces
+5. Monochromatic editorial + crimson — close second, but vermilion (#C42B1C) has stronger brand recognition and better accessibility (>=4.5:1 on ivory)
+
+**Token architecture**
+- Single source of truth: `src/styles/tokens.css` with `:root` (light) and `[data-theme='dark']` (dark) blocks
+- Font-stack: `--font-display: 'Space Grotesk'` (headings), `--font-sans: 'Plus Jakarta Sans'` (body), `--font-mono: 'JetBrains Mono'` (data)
+- Tailwind 4 `@theme inline` block maps tokens to Tailwind's colour variables — no config file needed
+- `@custom-variant dark` uses `[data-theme='dark']` selector — requires `next-themes` configured with `attribute="data-theme"`
+
+**Motion architecture**
+- GSAP 3 (ScrollTrigger, Flip, Observer) as primary animation engine — chosen for precise timeline control and physics-believable easing
+- Lenis 1.x for smooth scroll — synchronised with GSAP ScrollTrigger via `ScrollTrigger.scrollerProxy`
+- `animateBentoEntrance()` runs on route change, targeting `.bento-card` elements with staggered `fromTo` — avoids layout shift
+- Orbital timeline uses `requestAnimationFrame` with direct DOM writes (not React state) for smooth 60fps rotation
+- Reduced-motion: `window.matchMedia('(prefers-reduced-motion: reduce)')` gate in `motion.ts`; orbital animation respects the same flag
+
+**Bento architecture**
+- `BentoGrid` renders a CSS grid with `auto-rows` and responsive breakpoints; `span-*` utility classes control card sizes
+- `BentoSpotlightCard` adds a mouse-tracked radial gradient spotlight overlay — zero JS event throttling overhead (uses CSS custom property updates directly)
+- Asymmetric layout: hero card spans 2 columns, metric cards are 1x1, charts are 1x2 — avoids identical-card monotony
+
+**Modal system**
+- `src/workspace/Modal.tsx` replaces ad-hoc `<dialog>` usage; uses GSAP `fromTo` for entrance animation
+- `Dialogs.tsx` and `AccountDialog.tsx` already adopted `Modal` with `.editor`/`.modal-foot` patterns — no additional work needed
+
+## Whole-app Bento layout
+
+- Build on the warm ivory, obsidian, and vermilion palette already in the working tree. Use a shared title tile, 20px card radius, and 16px grid gap across the workspace.
+- Keep the main list, board, calendar, or editor as the primary surface. Use secondary cards for existing capture shortcuts, shelves, summaries, and navigation. Size paired cards against the content width so the sidebar and narrow containers do not crowd them.
+- Use the Bento treatment for Studio controls and the room dock. The dock links directly to all five workspace destinations, and room objects keep their existing car navigation.
+- Keep record changes in the existing workspace actions and use native dialog and form controls for keyboard and mobile flows.
+
+## Black, white, and orange palette
+
+- Use a 60/30/10 visual balance for the default dark theme. Black and charcoal form the canvas, navigation, and most tiles. White gives page headings and featured tiles contrast, and orange marks interaction and selection.
+- Keep the light theme and saved theme preferences. Use the existing project color identifiers with new orange, white, and charcoal covers so existing projects render in the new palette.
+- Use a richer orange on dark surfaces and a deeper orange on white surfaces for legible labels and focus rings.

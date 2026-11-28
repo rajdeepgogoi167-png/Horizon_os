@@ -1,0 +1,122 @@
+/* Black, white, and orange are the shared Horizon palette. */
+
+:root {
+  --black: #101010;
+  --white: #FFFFFF;
+  --orange: #FF7A1A;
+  --orange-on-white: #A63E00;
+  --orange-on-black: #FF9B55;
+  --accent-fill: var(--orange);
+  --accent-hover: #FF9445;
+  --accent-ink: var(--black);
+
+  /* Typography */
+  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Nunito', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Motion & Radii */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --bento-radius: 20px;
+  --bento-gap: 16px;
+
+}
+
+:root[data-theme='light'],
+:root:not([data-theme='light']) :is(.bento-heading, .bento-card--featured) {
+  color-scheme: light;
+  --canvas: #F1F1F1;
+  --surface: #F7F7F7;
+  --surface-elevated: var(--white);
+  --surface-inset: #EAEAEA;
+  --hover: #E6E6E6;
+
+  --ink: var(--black);
+  --ink-secondary: #393939;
+  --muted: #575757;
+
+  --line: rgba(0, 0, 0, 0.1);
+  --line-strong: rgba(0, 0, 0, 0.22);
+  --ring-focus: var(--orange-on-white);
+  --accent: var(--orange-on-white);
+  --accent-soft: color-mix(in srgb, var(--orange) 13%, transparent);
+
+  /* Neutral treatments distinguish supporting and completed states. */
+  --wood: #747474;
+  --wood-ink: #565656;
+  --wood-soft: rgba(0, 0, 0, 0.07);
+  --sage: #292929;
+  --sage-soft: rgba(0, 0, 0, 0.10);
+
+  --hero: #161616;
+  --hero-surface: #242424;
+  --hero-text: var(--white);
+  --hero-accent: var(--orange-on-black);
+  --hero-line: rgba(255, 255, 255, 0.19);
+
+  --status-success: var(--sage);
+  --status-warning: var(--accent);
+  --status-danger: var(--accent);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.07), 0 8px 24px -12px rgba(0, 0, 0, 0.10);
+  --shadow-elevated: 0 2px 6px rgba(0, 0, 0, 0.06), 0 18px 40px -16px rgba(0, 0, 0, 0.16);
+  --shadow-modal: 0 24px 64px -12px rgba(0, 0, 0, 0.34);
+  --spotlight: rgba(0, 0, 0, 0.035);
+  --surface-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.6), transparent);
+  --backdrop-scrim: rgba(0, 0, 0, 0.48);
+  --studio-bg: #E8E8E8;
+  --studio-grid: rgba(0, 0, 0, 0.08);
+}
+
+:root,
+:root[data-theme='light'] :is(.sidebar, .bento-card--featured) {
+  color-scheme: dark;
+  --canvas: var(--black);
+  --surface: #171717;
+  --surface-elevated: #202020;
+  --surface-inset: #2B2B2B;
+  --hover: #303030;
+
+  --ink: var(--white);
+  --ink-secondary: #DEDEDE;
+  --muted: #B5B5B5;
+
+  --line: rgba(255, 255, 255, 0.11);
+  --line-strong: rgba(255, 255, 255, 0.23);
+  --ring-focus: var(--orange-on-black);
+  --accent: var(--orange-on-black);
+  --accent-soft: color-mix(in srgb, var(--orange) 15%, transparent);
+
+  --wood: #727272;
+  --wood-ink: #BFBFBF;
+  --wood-soft: rgba(255, 255, 255, 0.08);
+  --sage: #EDEDED;
+  --sage-soft: rgba(255, 255, 255, 0.14);
+
+  --hero: var(--white);
+  --hero-surface: #EFEFEF;
+  --hero-text: var(--black);
+  --hero-accent: var(--orange-on-white);
+  --hero-line: rgba(0, 0, 0, 0.14);
+
+  --status-success: var(--sage);
+  --status-warning: var(--accent);
+  --status-danger: var(--accent);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-elevated: 0 12px 32px -12px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-modal: 0 28px 80px -12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --spotlight: rgba(255, 255, 255, 0.045);
+  --surface-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent);
+  --backdrop-scrim: rgba(0, 0, 0, 0.72);
+  --studio-bg: #141414;
+  --studio-grid: rgba(255, 255, 255, 0.07);
+}

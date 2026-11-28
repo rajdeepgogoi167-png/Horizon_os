@@ -1,4 +1,21 @@
 services:
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      HORIZON_ENV: production
+      HORIZON_DATABASE_URL: ${HORIZON_DATABASE_URL:?Set HORIZON_DATABASE_URL with an URL-encoded password and host database}
+      HORIZON_JWT_SECRET: ${HORIZON_JWT_SECRET:?Set HORIZON_JWT_SECRET}
+      HORIZON_SECURE_COOKIE: "1"
+      HORIZON_ALLOWED_ORIGINS: ${HORIZON_ALLOWED_ORIGINS:?Set HORIZON_ALLOWED_ORIGINS to the public HTTPS origin}
+      HORIZON_SERVE_FRONTEND: "1"
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
   database:
     image: postgres:16
     environment:
@@ -14,6 +31,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+    restart: unless-stopped
   backup:
     image: postgres:16
     depends_on:

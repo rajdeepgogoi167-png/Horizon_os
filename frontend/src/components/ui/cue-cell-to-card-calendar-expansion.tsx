@@ -16,7 +16,8 @@
  * ────────────────────────────────────────────
  */
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { CalendarBoard, type CalendarDay } from "./calendar-board";
 
 /* ============================================================================
    PremiumCalendar — light/dark 7×5 grid with FLIP cell-to-card expansion
@@ -87,63 +88,35 @@ const CALENDAR_DATA: Record<Tab, TabData> = {
 
 const TABS: Tab[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
-
-import "./cue-calendar.css";
 export default function PremiumCalendar() {
   const [tab, setTab] = useState<Tab>("wed");
   const [isLight, setLight] = useState(() => document.documentElement.dataset.theme !== "dark");
-  const [selected, setSelected] = useState<EventData | null>(null);
   const [read, setRead] = useState(new Set<string>());
-  const dialog = useRef<HTMLDialogElement>(null);
-  const origin = useRef<HTMLButtonElement | null>(null);
-  const closing = useRef(false);
   const data = CALENDAR_DATA[tab];
+  const dayCount = 7 * Math.ceil((data.days + data.startOffset) / 7);
+  const days = Array.from({ length: dayCount }, (_, index): CalendarDay => {
+    const day = index - data.startOffset + 1;
+    const key = `${tab}-${day}`;
+    if (day < 1 || day > data.days) return { key };
+    const event = data.events[day];
+    const cell = { key, number: day, active: day === data.activeDay };
+    if (!event) return cell;
+    return {
+      ...cell,
+      label: `Day ${day}, ${event.title}`,
+      icon: <span dangerouslySetInnerHTML={{ __html: ICONS[event.icon] }} />,
+      dot: event.dot,
+      read: read.has(key),
+      detail: { title: event.title, body: () => <p>{event.desc}</p> },
+    };
+  });
 
-  function animateCard(reverse = false) {
-    const card = dialog.current;
-    if (!card || !origin.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const from = origin.current.getBoundingClientRect();
-    const to = card.getBoundingClientRect();
-    const small = {transform: `translate(${from.x + from.width/2 - to.x - to.width/2}px,${from.y + from.height/2 - to.y - to.height/2}px) scale(${from.width/to.width},${from.height/to.height})`, opacity: 0.2};
-    const full = {transform:"none", opacity:1};
-    return card.animate(reverse ? [full,small] : [small,full], {duration:reverse ? 200 : 370,easing:"cubic-bezier(.22,1,.36,1)"});
-  }
-  useLayoutEffect(() => {
-    if (!selected) return;
-    dialog.current?.showModal();
-    const animation = animateCard();
-    return () => animation?.cancel();
-  }, [selected]);
-  function close() {
-    if (closing.current) return;
-    closing.current = true;
-    const animation = animateCard(true);
-    if (animation) animation.onfinish = () => dialog.current?.close();
-    else dialog.current?.close();
-  }
-  return <section className={`cue-calendar ${isLight ? 'light-theme' : ''}`} aria-label="Sample event calendar">
-    <div className="calendar-wrapper">
-      <div className="cal-navbar"><button className={`theme-switch ${isLight ? '' : 'dark-active'}`} aria-label="Dark calendar theme" aria-pressed={!isLight} onClick={() => setLight(!isLight)}>
-        <span className="switch-icons" aria-hidden="true">☀　☾</span><span className="switch-thumb" />
-      </button></div>
-      <div className="cal-header-row">{TABS.map(t => <button key={t} className={`cal-header ${t === tab ? 'active' : ''}`} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}</div>
-      <div className="cal-grid">{Array.from({length:7*Math.ceil((data.days+data.startOffset)/7)},(_,i)=>{
-        const day=i-data.startOffset+1;
-        const empty=day<1 || day>data.days;
-        const ev=empty ? undefined : data.events[day];
-        const key=`${tab}-${day}`;
-        return <button key={key} disabled={!ev} className={`cal-cell ${empty?'empty':''} ${ev?'has-event':''} ${day===data.activeDay?'active-day':''}`}
-          aria-label={ev ? `Day ${day}, ${ev.title}` : undefined}
-          onClick={e=>{if(ev){origin.current=e.currentTarget;setRead(old=>new Set(old).add(key));setSelected(ev)}}}>
-          {!empty && <span className="day-num">{day}</span>}
-          {ev && <><span className="icon-slot" aria-hidden="true" dangerouslySetInnerHTML={{__html:ICONS[ev.icon]}}/><span className={`dot ${ev.dot} ${read.has(key)?'read':''}`}/></>}
-        </button>
-      })}</div>
-    </div>
-    <dialog ref={dialog} aria-labelledby="cue-event-title" onCancel={e=>{e.preventDefault();close()}} onClose={()=>{closing.current=false;setSelected(null);origin.current?.focus()}}
-      onClick={e=>{if(e.target===dialog.current){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}}}>
-      {selected && <><div className="expand-header"><span className="expand-icon" aria-hidden="true" dangerouslySetInnerHTML={{__html:ICONS[selected.icon]}}/>
-        <h2 className="expand-title" id="cue-event-title">{selected.title}</h2><button autoFocus className="close-btn" aria-label="Close event" onClick={close}>×</button></div><p className="expand-body">{selected.desc}</p></>}
-    </dialog>
-  </section>;
+  return <CalendarBoard label="Sample event calendar" className={isLight ? "light-theme" : ""}
+    toolbar={<button type="button" className={`theme-switch ${isLight ? '' : 'dark-active'}`} aria-label="Dark calendar theme"
+      aria-pressed={!isLight} onClick={() => setLight(!isLight)}>
+      <span className="switch-icons" aria-hidden="true">{'\u2600\u3000\u263e'}</span><span className="switch-thumb" />
+    </button>}
+    headings={TABS.map(day => <button type="button" key={day} className={`cal-header ${day === tab ? 'active' : ''}`}
+      aria-pressed={day === tab} onClick={() => setTab(day)}>{day}</button>)}
+    days={days} onDayOpened={key => setRead(current => new Set(current).add(key))} />;
 }

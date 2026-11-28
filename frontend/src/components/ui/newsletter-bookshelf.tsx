@@ -4,6 +4,7 @@
 
 import { cn } from "@/lib/utils";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
+import { ChevronLeft, ChevronRight, Eye, EyeOff } from "lucide-react";
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
@@ -31,7 +32,9 @@ export interface NewsletterBookshelfProps {
   className?: string;
   height?: number | string;
   brand?: string;
+  label?: string;
   onSelect?: (item: NewsletterBookshelfItem, index: number) => void;
+  onOpen?: (item: NewsletterBookshelfItem) => void;
 }
 
 type BookLayout = NewsletterBookshelfItem & {
@@ -44,20 +47,20 @@ type BookLayout = NewsletterBookshelfItem & {
   foil: string;
 };
 
-const PALETTE = [
-  "#0b1e4b",
-  "#16277a",
-  "#2233b8",
-  "#4040ff",
-  "#6b7bff",
-  "#9fb0ff",
-  "#dce4ff",
-  "#faf7ee",
-  "#efe8d4",
-  "#f4f2ec",
-  "#25252a",
-  "#3a3a40",
-];
+type BookAppearance = Pick<BookLayout, "id" | "title" | "date" | "color" | "foil" | "motif">;
+
+export const bookshelfColors = [
+  "#141414",
+  "#F2F2F2",
+  "#292929",
+  "#333333",
+  "#FF7A1A",
+  "#202020",
+  "#E4E4E4",
+  "#454545",
+  "#FAFAFA",
+  "#181818",
+] as const;
 
 const defaultTitles = [
   "The systems issue",
@@ -145,16 +148,19 @@ function luminance(hex: string) {
   );
 }
 
+export function bookFoilColor(cover: string) {
+  return luminance(cover) < 0.18 ? "#FFFFFF" : "#000000";
+}
+
 function deriveLayout(items: NewsletterBookshelfItem[]) {
   let cursor = 0;
   return items.map<BookLayout>((item) => {
     const random = seeded(hash(item.id));
-    const fallbackColor = PALETTE[Math.floor(random() * PALETTE.length)]!;
+    const fallbackColor = bookshelfColors[Math.floor(random() * bookshelfColors.length)]!;
     const width = 0.34 + random() * 0.3;
     const bookHeight = 3.65 + (random() * 2 - 1) * 0.22;
     const color = item.color ?? fallbackColor;
-    const foil =
-      item.foil ?? (luminance(color) < 0.5 ? "#f2ead8" : "#3030ff");
+    const foil = item.foil ?? bookFoilColor(color);
     if (random() < 0.14) cursor += 0.2;
     const x = cursor + width / 2;
     cursor += width + 0.065;
@@ -308,7 +314,7 @@ function drawClothWeave(
 
   context.globalCompositeOperation = "multiply";
   for (let x = 0.5; x < width; x += 3) {
-    context.strokeStyle = `rgba(18, 16, 14, ${0.03 + random() * 0.035})`;
+    context.strokeStyle = `rgba(16, 16, 16, ${0.03 + random() * 0.035})`;
     context.lineWidth = 0.35 + random() * 0.3;
     context.beginPath();
     context.moveTo(x + (random() - 0.5) * 0.5, 0);
@@ -318,7 +324,7 @@ function drawClothWeave(
 
   context.globalCompositeOperation = "screen";
   for (let y = 0.5; y < height; y += 3) {
-    context.strokeStyle = `rgba(255, 248, 232, ${0.035 + random() * 0.03})`;
+    context.strokeStyle = `rgba(255, 255, 255, ${0.035 + random() * 0.03})`;
     context.lineWidth = 0.3 + random() * 0.25;
     context.beginPath();
     context.moveTo(0, y + (random() - 0.5) * 0.5);
@@ -351,22 +357,22 @@ function drawClothWeave(
   context.restore();
 }
 
-function paperTexture(book: BookLayout) {
+function paperTexture(id: string) {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
   canvas.width = 192;
   canvas.height = 768;
   const context = canvas.getContext("2d");
   if (!context) return null;
-  const random = seeded(hash(`${book.id}-paper`));
+  const random = seeded(hash(`${id}-paper`));
 
-  context.fillStyle = "#eee9dc";
+  context.fillStyle = "#eeeeee";
   context.fillRect(0, 0, canvas.width, canvas.height);
-  addTexture(context, canvas.width, canvas.height, hash(`${book.id}-paper-noise`));
+  addTexture(context, canvas.width, canvas.height, hash(`${id}-paper-noise`));
 
   for (let y = 0.5; y < canvas.height; y += 2) {
-    const warm = Math.floor(116 + random() * 35);
-    context.strokeStyle = `rgba(${warm}, ${warm - 6}, ${warm - 17}, ${0.09 + random() * 0.1})`;
+    const gray = Math.floor(116 + random() * 35);
+    context.strokeStyle = `rgba(${gray}, ${gray}, ${gray}, ${0.09 + random() * 0.1})`;
     context.lineWidth = random() > 0.94 ? 1 : 0.42;
     context.beginPath();
     context.moveTo((random() - 0.5) * 4, y);
@@ -382,7 +388,7 @@ function paperTexture(book: BookLayout) {
   }
 
   for (let x = 0.5; x < canvas.width; x += 4) {
-    context.strokeStyle = `rgba(124, 103, 72, ${0.025 + random() * 0.04})`;
+    context.strokeStyle = `rgba(110, 110, 110, ${0.025 + random() * 0.04})`;
     context.lineWidth = 0.35;
     context.beginPath();
     context.moveTo(x, 0);
@@ -393,16 +399,16 @@ function paperTexture(book: BookLayout) {
   for (let index = 0; index < 170; index += 1) {
     const x = random() * canvas.width;
     const y = random() * canvas.height;
-    context.fillStyle = `rgba(112, 91, 59, ${0.025 + random() * 0.055})`;
+    context.fillStyle = `rgba(96, 96, 96, ${0.025 + random() * 0.055})`;
     context.fillRect(x, y, 0.5 + random() * 1.2, 0.5 + random() * 2.5);
   }
 
   const edgeShade = context.createLinearGradient(0, 0, canvas.width, 0);
-  edgeShade.addColorStop(0, "rgba(96,72,42,.2)");
-  edgeShade.addColorStop(0.08, "rgba(138,112,72,.035)");
+  edgeShade.addColorStop(0, "rgba(80,80,80,.2)");
+  edgeShade.addColorStop(0.08, "rgba(120,120,120,.035)");
   edgeShade.addColorStop(0.5, "rgba(255,255,255,.16)");
-  edgeShade.addColorStop(0.92, "rgba(138,112,72,.035)");
-  edgeShade.addColorStop(1, "rgba(96,72,42,.18)");
+  edgeShade.addColorStop(0.92, "rgba(120,120,120,.035)");
+  edgeShade.addColorStop(1, "rgba(80,80,80,.18)");
   context.fillStyle = edgeShade;
   context.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -413,7 +419,7 @@ function paperTexture(book: BookLayout) {
   return texture;
 }
 
-function coverTexture(book: BookLayout, brand: string, face: "cover" | "spine") {
+function coverTexture(book: BookAppearance, brand: string, face: "cover" | "spine") {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
   canvas.width = face === "cover" ? 512 : 112;
@@ -568,14 +574,16 @@ function Book({
   } | null>(null);
   const selectedAt = useRef(0);
   const wasSelected = useRef(false);
-  const textures = useMemo(
-    () => ({
-      cover: coverTexture(book, brand, "cover"),
-      spine: coverTexture(book, brand, "spine"),
-      paper: paperTexture(book),
-    }),
-    [book, brand],
-  );
+  const { id, title, date, color, foil, motif } = book;
+  const coverTextures = useMemo(() => {
+    const appearance = { id, title, date, color, foil, motif };
+    return {
+      cover: coverTexture(appearance, brand, "cover"),
+      spine: coverTexture(appearance, brand, "spine"),
+    };
+  }, [id, title, date, color, foil, motif, brand]);
+  const paper = useMemo(() => paperTexture(id), [id]);
+  const textures = { ...coverTextures, paper };
 
   const geometry = useMemo(
     () =>
@@ -589,12 +597,9 @@ function Book({
     [book.bookHeight, book.depth, book.width],
   );
 
-  useEffect(() => {
-    return () => {
-      Object.values(textures).forEach((texture) => texture?.dispose());
-      geometry.dispose();
-    };
-  }, [geometry, textures]);
+  useEffect(() => () => Object.values(coverTextures).forEach((texture) => texture?.dispose()), [coverTextures]);
+  useEffect(() => () => paper?.dispose(), [paper]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   useEffect(() => {
     const node = group.current;
@@ -750,11 +755,9 @@ function Book({
       onPointerEnter={(event) => {
         event.stopPropagation();
         onHover(index);
-        document.body.style.cursor = "pointer";
       }}
       onPointerLeave={() => {
         onHover(null);
-        document.body.style.cursor = "";
       }}
       onClick={select}
     >
@@ -782,7 +785,7 @@ function Book({
         <meshStandardMaterial
           attach="material-2"
           map={textures.paper ?? undefined}
-          color={textures.paper ? "#f1eadc" : "#e9e4d8"}
+          color={textures.paper ? "#f1f1f1" : "#e9e9e9"}
           roughness={0.93}
           bumpMap={textures.paper ?? undefined}
           bumpScale={0.008}
@@ -792,7 +795,7 @@ function Book({
         <meshStandardMaterial
           attach="material-3"
           map={textures.paper ?? undefined}
-          color={textures.paper ? "#ece3d3" : "#ddd7ca"}
+          color={textures.paper ? "#ececec" : "#dddddd"}
           roughness={0.96}
           bumpMap={textures.paper ?? undefined}
           bumpScale={0.006}
@@ -813,7 +816,7 @@ function Book({
         <meshStandardMaterial
           attach="material-5"
           map={textures.paper ?? undefined}
-          color={textures.paper ? "#f3eadc" : "#e6e0d4"}
+          color={textures.paper ? "#f3f3f3" : "#e6e6e6"}
           roughness={0.94}
           bumpMap={textures.paper ?? undefined}
           bumpScale={0.007}
@@ -825,10 +828,10 @@ function Book({
   );
 }
 
-function CameraRig({ target }: { target: React.MutableRefObject<number> }) {
+function CameraRig({ target, reducedMotion }: { target: React.MutableRefObject<number>; reducedMotion: boolean }) {
   const { camera } = useThree();
   useFrame((_, delta) => {
-    camera.position.x = damp(camera.position.x, target.current, 8, delta);
+    camera.position.x = reducedMotion ? target.current : damp(camera.position.x, target.current, 8, delta);
     camera.lookAt(camera.position.x, 1.88, 0);
   });
   return null;
@@ -857,9 +860,9 @@ function Scene({
 }) {
   return (
     <>
-      <CameraRig target={cameraX} />
+      <CameraRig target={cameraX} reducedMotion={reducedMotion} />
       <ambientLight intensity={1.5} />
-      <hemisphereLight args={["#ffffff", "#d7dce8", 1.2]} />
+      <hemisphereLight args={["#ffffff", "#dddddd", 1.2]} />
       <directionalLight position={[5, 8, 7]} intensity={2.2} />
 
       {books.map((book, index) => (
@@ -894,12 +897,24 @@ function nearestBook(books: BookLayout[], x: number) {
   return nearest;
 }
 
+function bookDestination(href: string | undefined) {
+  if (!href || typeof window === "undefined") return;
+  try {
+    const url = new URL(href, window.location.href);
+    if (url.protocol === "http:" || url.protocol === "https:") return url.href;
+  } catch {
+    // Ignore malformed or unsupported destinations supplied by consumers.
+  }
+}
+
 export function NewsletterBookshelf({
   items = defaultNewsletterBooks,
   className,
   height = 620,
   brand = "The Brief",
+  label = "Interactive bookshelf",
   onSelect,
+  onOpen,
 }: NewsletterBookshelfProps) {
   const books = useMemo(
     () => deriveLayout(items.length ? items : defaultNewsletterBooks),
@@ -924,16 +939,17 @@ export function NewsletterBookshelf({
   const switchTimer = useRef<number | null>(null);
   const pendingSelection = useRef<number | null>(null);
   const suppressClick = useRef(false);
+  const firstBookX = books[0]?.x ?? 0;
+  const lastBookX = books.at(-1)?.x ?? 0;
 
   const getBounds = useCallback(() => {
-    const last = books.at(-1)?.x ?? 0;
     const aspect = stageWidth / Math.max(420, typeof height === "number" ? height : 620);
     const visibleSpan = 2 * 10 * Math.tan((35 * Math.PI) / 360) * aspect;
     const inset = visibleSpan * 0.31;
-    const min = Math.min(last / 2, (books[0]?.x ?? 0) + inset);
-    const max = Math.max(last / 2, last - inset);
-    return max <= min ? { min: last / 2, max: last / 2, visibleSpan } : { min, max, visibleSpan };
-  }, [books, height, stageWidth]);
+    const min = Math.min(lastBookX / 2, firstBookX + inset);
+    const max = Math.max(lastBookX / 2, lastBookX - inset);
+    return { min, max };
+  }, [firstBookX, lastBookX, height, stageWidth]);
 
   const moveCamera = useCallback(
     (next: number) => {
@@ -963,14 +979,12 @@ export function NewsletterBookshelf({
 
   useEffect(() => {
     const bounds = getBounds();
-    cameraX.current = bounds.min;
-    setCurrentIndex(nearestBook(books, bounds.min));
-  }, [books, getBounds]);
+    cameraX.current = THREE.MathUtils.clamp(cameraX.current, bounds.min, bounds.max);
+  }, [getBounds]);
 
   useEffect(
     () => () => {
       if (switchTimer.current !== null) window.clearTimeout(switchTimer.current);
-      document.body.style.cursor = "";
     },
     [],
   );
@@ -981,6 +995,7 @@ export function NewsletterBookshelf({
       orbit.current = { yaw: 0, pitch: 0 };
       setHoveredIndex(null);
       setSelectedIndex(index);
+      setCurrentIndex(index);
       onSelect?.(books[index]!, index);
     },
     [books, moveCamera, onSelect],
@@ -988,17 +1003,16 @@ export function NewsletterBookshelf({
 
   const openBook = useCallback(
     (index: number) => {
-      const href = books[index]?.href;
-      if (!href || typeof window === "undefined") return;
-      try {
-        const destination = new URL(href, window.location.href);
-        if (destination.protocol !== "http:" && destination.protocol !== "https:") return;
-        window.location.assign(destination.href);
-      } catch {
-        // Ignore malformed or unsupported destinations supplied by consumers.
+      const book = books[index];
+      if (!book) return;
+      if (!book.href) {
+        onOpen?.(book);
+        return;
       }
+      const destination = bookDestination(book.href);
+      if (destination) window.location.assign(destination);
     },
-    [books],
+    [books, onOpen],
   );
 
   const selectBook = useCallback(
@@ -1012,6 +1026,7 @@ export function NewsletterBookshelf({
       if (selectedIndex !== null) {
         pendingSelection.current = index;
         moveCamera(books[index]!.x);
+        setCurrentIndex(index);
         setHoveredIndex(null);
         setSelectedIndex(null);
         orbit.current = { yaw: 0, pitch: 0 };
@@ -1027,6 +1042,8 @@ export function NewsletterBookshelf({
 
       if (switchTimer.current !== null) {
         pendingSelection.current = index;
+        moveCamera(books[index]!.x);
+        setCurrentIndex(index);
         return;
       }
 
@@ -1035,22 +1052,22 @@ export function NewsletterBookshelf({
     [books, moveCamera, openBook, presentBook, reducedMotion, selectedIndex],
   );
 
-  const close = useCallback(() => {
+  const close = useCallback((restoreStageFocus = true) => {
     setSelectedIndex(null);
     orbit.current = { yaw: 0, pitch: 0 };
-    stageRef.current?.focus({ preventScroll: true });
+    if (restoreStageFocus) stageRef.current?.focus({ preventScroll: true });
   }, []);
 
-  const switchFocused = useCallback(
-    (direction: number) => {
-      if (selectedIndex === null) return;
-      const next = THREE.MathUtils.clamp(selectedIndex + direction, 0, books.length - 1);
-      if (next !== selectedIndex) {
-        selectBook(next);
-      }
-    },
-    [books.length, selectBook, selectedIndex],
-  );
+  function browse(direction: number) {
+    const index = selectedIndex ?? currentIndex;
+    const next = THREE.MathUtils.clamp(index + direction, 0, books.length - 1);
+    if (next === index) return;
+    if (selectedIndex !== null || switchTimer.current !== null) selectBook(next);
+    else {
+      moveCamera(books[next]!.x);
+      setCurrentIndex(next);
+    }
+  }
 
   const pointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest("button, a")) return;
@@ -1100,8 +1117,10 @@ export function NewsletterBookshelf({
   };
 
   const selectedBook = selectedIndex === null ? null : books[selectedIndex];
+  const activeIndex = selectedIndex ?? currentIndex;
+  const activeBook = books[activeIndex];
+  const destination = bookDestination(activeBook?.href);
   const hovered = hoveredIndex === null ? null : books[hoveredIndex];
-  const bounds = getBounds();
   return (
     <section
       className={cn(
@@ -1116,9 +1135,10 @@ export function NewsletterBookshelf({
         role="region"
         aria-label={
           selectedBook
-            ? `${selectedBook.title} focused. Drag to rotate or activate again to open.`
-            : `Interactive archive with ${books.length} editions`
+            ? `${label}. ${selectedBook.title} selected. Drag to rotate or press Enter to open.`
+            : `${label}. Use the arrow keys to browse books and Enter to preview.`
         }
+        style={{ cursor: hovered && selectedIndex === null ? "pointer" : undefined }}
         className="relative h-full w-full touch-pan-y overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--shelf-accent)]"
         onPointerDown={pointerDown}
         onPointerMove={pointerMove}
@@ -1142,12 +1162,10 @@ export function NewsletterBookshelf({
             close();
           } else if (event.key === "ArrowRight") {
             event.preventDefault();
-            if (selectedIndex !== null) switchFocused(1);
-            else moveCamera(cameraX.current + bounds.visibleSpan * 0.23);
+            browse(1);
           } else if (event.key === "ArrowLeft") {
             event.preventDefault();
-            if (selectedIndex !== null) switchFocused(-1);
-            else moveCamera(cameraX.current - bounds.visibleSpan * 0.23);
+            browse(-1);
           } else if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             if (selectedIndex === null) selectBook(currentIndex);
@@ -1185,10 +1203,35 @@ export function NewsletterBookshelf({
           )}
         >
           {hovered?.title}
-          <span className="block text-white/50 dark:text-black/50">{hovered?.date}</span>
+          <span className="block text-white/75 dark:text-black/75">{hovered?.date}</span>
         </div>
 
       </div>
+      {activeBook && (
+        <div className="bookshelf-controls">
+          <button className="icon-button" type="button" aria-label="Previous book" disabled={currentIndex === 0} onClick={() => browse(-1)}>
+            <ChevronLeft size={17} />
+          </button>
+          <div className="bookshelf-caption" aria-live="polite">
+            <strong title={activeBook.title}>{activeBook.title}</strong>
+            <small>{activeBook.date}</small>
+          </div>
+          <button className="icon-button" type="button" aria-label="Next book" disabled={currentIndex === books.length - 1} onClick={() => browse(1)}>
+            <ChevronRight size={17} />
+          </button>
+          <button className="icon-button bookshelf-preview" type="button" aria-label={`Preview ${activeBook.title}`}
+            title={selectedBook ? "Close preview" : "Preview"} aria-pressed={Boolean(selectedBook)}
+            onClick={() => selectedBook ? close(false) : selectBook(activeIndex)}>
+            {selectedBook ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+          </button>
+          {destination ? (
+            <a className="button secondary small" href={destination} aria-label={`Open ${activeBook.title}`}>Open</a>
+          ) : !activeBook.href && onOpen ? (
+            <button className="button secondary small" type="button" aria-label={`Open ${activeBook.title}`}
+              onClick={() => openBook(activeIndex)}>Open</button>
+          ) : null}
+        </div>
+      )}
     </section>
   );
 }

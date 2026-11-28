@@ -1,15 +1,15 @@
-# API planning (proposed, not implemented)
-Use versioned REST routes and generated OpenAPI contracts. Define request/response schemas and error format before implementing. Proposed `/api/v1` resources: auth/register, auth/login, auth/logout, auth/me; workspaces; projects; tasks; links; notes; inbox; search; export. Use appropriate HTTP methods, pagination/filtering, UUIDs, timezone-aware timestamps, ownership checks and consistent error responses. Test unauthorized and cross-owner access. Phase 2 capture replay uses client UUID and idempotency keys; define retry/error semantics before implementation. Do not expose raw internal exceptions. Document actual endpoint contracts as code evolves.
+# API contract
 
-## Implemented
+FastAPI publishes the live schema at `/openapi.json`. The frontend contract is generated from it. Workspace records currently use a bounded, validated JSON snapshot with revision compare-and-swap and mutation replay rather than separate project/task/link/note endpoints.
 
 | Method and path | Success | Scope |
 |---|---|---|
-| `GET /api/v1/health` | `200` with `{"status":"ok"}` and `Cache-Control: no-store` | API process availability |
+| `GET /api/v1/health` | `200` with `{"status":"ok"}` and `Cache-Control: no-store` | API process liveness |
+| `GET /api/v1/ready` | `200` when `SELECT 1` succeeds; otherwise `503` | Database readiness |
 
 The operation ID is `getHealth`. FastAPI serves the schema at `/openapi.json`. The frontend generates `src/api/schema.ts` from it.
 
-## Phase 4 routes
+## Account and workspace routes
 
 | Route | Purpose |
 |---|---|
@@ -19,4 +19,6 @@ The operation ID is `getHealth`. FastAPI serves the schema at `/openapi.json`. T
 | `POST /api/v1/links/title` | Optional public-page title lookup for a signed-in user |
 | `GET /api/v1/assistant/availability`, `POST /api/v1/assistant/ask` | Model configuration status and explicitly consented generation |
 
-Authenticated mutations require a same-origin JSON request and the `X-Horizon-Account` header to bind the request to its intended signed-in account. Fetch the complete typed schema from `/openapi.json`.
+Account registration, login, workspace write, metadata fetch, assistant request and logout are same-origin JSON operations. Signed-in writes bind to the current account with `X-Horizon-Account`. Workspace updates require the latest revision and a UUID mutation ID; retries of the last committed mutation return its saved result. The workspace schema and size limits are defined by Pydantic contracts.
+
+There are no separate `/projects`, `/tasks`, `/notes`, `/search`, or `/export` server routes. These workflows operate on the authenticated workspace snapshot or in the client. Do not describe the API as normalized CRUD until those routes and migrations are implemented.

@@ -26,14 +26,14 @@ const SECOND_LENGTH = 52
 const PAN_DISTANCE = 24
 
 const LIGHT_VARS =
-  "[--lc-accent:#c21515] [--lc-lume:#596966] [--lc-card-from:#fff9eb] [--lc-card-to:#dfd8ca] [--lc-edge:rgba(255,255,255,0.9)] [--lc-tick:#a3a2a8] [--lc-label:#8e8d93] [--lc-spoke:#6f6e76] [--lc-hand:#fbfbfc] [--lc-hand-edge:rgba(0,0,0,0.06)] [--lc-pivot-from:#ffffff] [--lc-pivot-to:#e6e5ea] [--lc-sleeve:#ffffff]"
+  "[--lc-accent:var(--orange-on-white)] [--lc-lume:#555] [--lc-card-from:#FAFAFA] [--lc-card-to:#E3E3E3] [--lc-edge:rgba(255,255,255,0.85)] [--lc-tick:#717171] [--lc-label:#444] [--lc-spoke:#666] [--lc-hand:#FFF] [--lc-hand-edge:rgba(0,0,0,0.12)] [--lc-pivot-from:#FFF] [--lc-pivot-to:#E5E5E5] [--lc-sleeve:#FFF]"
 
 const DARK_VARS =
-  "[--lc-accent:#ff9f0a] [--lc-lume:#6fd136] [--lc-card-from:#262628] [--lc-card-to:#141415] [--lc-edge:rgba(255,255,255,0.07)] [--lc-tick:#76767b] [--lc-label:#808086] [--lc-spoke:#a2a2a8] [--lc-hand:#46464a] [--lc-hand-edge:rgba(255,255,255,0.06)] [--lc-pivot-from:#4a4a4d] [--lc-pivot-to:#2a2a2c] [--lc-sleeve:#38383b]"
+  "[--lc-accent:var(--accent-fill)] [--lc-lume:#DEDEDE] [--lc-card-from:#242424] [--lc-card-to:#101010] [--lc-edge:rgba(255,255,255,0.10)] [--lc-tick:#999] [--lc-label:#D0D0D0] [--lc-spoke:#999] [--lc-hand:#444] [--lc-hand-edge:rgba(255,255,255,0.10)] [--lc-pivot-from:#494949] [--lc-pivot-to:#191919] [--lc-sleeve:#2D2D2D]"
 
 // Written out in full so Tailwind can detect every class.
 const AUTO_DARK_VARS =
-  "dark:[--lc-accent:#ff9f0a] dark:[--lc-lume:#6fd136] dark:[--lc-card-from:#262628] dark:[--lc-card-to:#141415] dark:[--lc-edge:rgba(255,255,255,0.07)] dark:[--lc-tick:#76767b] dark:[--lc-label:#808086] dark:[--lc-spoke:#a2a2a8] dark:[--lc-hand:#46464a] dark:[--lc-hand-edge:rgba(255,255,255,0.06)] dark:[--lc-pivot-from:#4a4a4d] dark:[--lc-pivot-to:#2a2a2c] dark:[--lc-sleeve:#38383b]"
+  "dark:[--lc-accent:var(--accent-fill)] dark:[--lc-lume:#DEDEDE] dark:[--lc-card-from:#242424] dark:[--lc-card-to:#101010] dark:[--lc-edge:rgba(255,255,255,0.10)] dark:[--lc-tick:#999] dark:[--lc-label:#D0D0D0] dark:[--lc-spoke:#999] dark:[--lc-hand:#444] dark:[--lc-hand-edge:rgba(255,255,255,0.10)] dark:[--lc-pivot-from:#494949] dark:[--lc-pivot-to:#191919] dark:[--lc-sleeve:#2D2D2D]"
 
 const TIME_FORMAT: Intl.DateTimeFormatOptions = {
   hour: "numeric",

@@ -1,13 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { ArrowUpRight, Search } from 'lucide-react'
+import { ArrowUpRight, CircleCheck, Folder, FolderPlus, Inbox, Link as LinkIcon, NotebookPen, PanelsTopLeft, Search } from 'lucide-react'
 import { colors, kinds, noteReferences, safeLink, stages, type Item, type Kind, type Project } from './data'
-
-export const kindNames = { task: 'Task', link: 'Link', note: 'Note' }
-
 import { Modal } from './Modal'
 import { api, type Identity } from './account'
+
+export const kindNames = { task: 'Task', link: 'Link', note: 'Note' }
+const kindIcons = { task: CircleCheck, link: LinkIcon, note: NotebookPen }
 
 export function ItemEditor({ item, initialKind, initialProject, initialDue, inbox, projects, items, account, openItem, save, remove, close }: {
   item?: Item
@@ -76,36 +76,52 @@ export function ItemEditor({ item, initialKind, initialProject, initialDue, inbo
   }
 
   return (
-    <Modal title={item ? `Edit ${kind.toLowerCase()}` : 'Quick capture'} close={close}>
+    <Modal title={item ? `Edit ${kind.toLowerCase()}` : 'Quick capture'} icon={item ? kindIcons[kind] : Inbox} close={close}>
       <form ref={form} className="editor" onSubmit={submit}>
-        {!item && <div className="segmented" aria-label="Item type">
-          {kinds.map(value => <button key={value} type="button" aria-pressed={value === kind} onClick={() => { setKind(value); setFormError('') }}>{kindNames[value]}</button>)}
+        {!item && <div className="segmented modal-kind-switch" role="group" aria-label="Item type">
+          {kinds.map(value => {
+            const Icon = kindIcons[value]
+            return <button key={value} type="button" aria-pressed={value === kind} onClick={() => { setKind(value); setFormError('') }}>
+              <Icon size={15} aria-hidden="true" /> {kindNames[value]}
+            </button>
+          })}
         </div>}
-        <label>Title<input name="title" defaultValue={item?.title} required maxLength={140} autoFocus placeholder={kind === 'task' ? 'What needs doing?' : 'Give it a title'} /></label>
-        {kind === 'link' ? <label>URL<input name="content" type="url" required defaultValue={item?.content} placeholder="https://example.com" />{account && <button className="button secondary small" disabled={fetching} type="button" onClick={() => { void fetchTitle() }}>{fetching ? 'Fetching…' : 'Fetch page title'}</button>}</label>
-          : kind === 'note' ? <div className="rich-note"><span>Note</span><div className="note-tools">
-            <button type="button" onClick={() => editor?.chain().focus().toggleBold().run()}><b>Bold</b></button>
-            <button type="button" onClick={() => editor?.chain().focus().toggleItalic().run()}><i>Italic</i></button>
-            <button type="button" onClick={() => editor?.chain().focus().toggleBulletList().run()}>List</button>
-            <button type="button" onClick={() => editor?.chain().focus().toggleCodeBlock().run()}>Code</button>
-          </div><EditorContent editor={editor} /><small>Use [[Note title]] to connect notes.</small></div> : <label>Details<textarea name="content" defaultValue={item?.content} rows={2} /></label>}
-        <div className="form-grid">
-          <label>Project<select name="projectId" defaultValue={item?.projectId ?? initialProject}>
-            <option value="">No project</option>
-            {projects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}
-          </select></label>
-          {kind === 'task' && <label>Status<select name="stage" defaultValue={item?.stage ?? 'To do'}>{stages.map(stage => <option key={stage}>{stage}</option>)}</select></label>}
+        <div className="bento-card modal-tile modal-fields">
+          <label>Title<input name="title" defaultValue={item?.title} required maxLength={140} autoFocus placeholder={kind === 'task' ? 'What needs doing?' : 'Give it a title'} /></label>
+          {kind === 'link' ? <div className="modal-link-field">
+            <label>URL<input name="content" type="url" required defaultValue={item?.content} placeholder="https://example.com" /></label>
+            {account && <button className="button secondary small" disabled={fetching} type="button" onClick={() => { void fetchTitle() }}>{fetching ? 'Fetching…' : 'Fetch page title'}</button>}
+          </div> : kind === 'note' ? <div className="rich-note"><span>Note</span><div className="note-tools" role="group" aria-label="Note formatting">
+              <button type="button" onClick={() => editor?.chain().focus().toggleBold().run()}><b>Bold</b></button>
+              <button type="button" onClick={() => editor?.chain().focus().toggleItalic().run()}><i>Italic</i></button>
+              <button type="button" onClick={() => editor?.chain().focus().toggleBulletList().run()}>List</button>
+              <button type="button" onClick={() => editor?.chain().focus().toggleCodeBlock().run()}>Code</button>
+            </div><EditorContent editor={editor} /><small>Use [[Note title]] to connect notes.</small></div>
+            : <label>Details<textarea name="content" defaultValue={item?.content} rows={2} /></label>}
         </div>
-        {kind === 'task' && <div className="form-grid"><label>Due date<input name="due" type="date" defaultValue={due} /></label>
-          <label>Repeat<select name="repeat" defaultValue={item?.repeat ?? ''}><option value="">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label></div>}
-        {linked.length > 0 && <div className="related-notes"><strong>Linked notes</strong>{linked.map(other => <button type="button" key={other.id} onClick={() => openItem(other)}>{other.title}</button>)}</div>}
-        {kind === 'link' && <div className="form-grid">
-          <label className="check-label"><input type="checkbox" name="favorite" defaultChecked={item?.favorite} /> Favorite</label>
-          <label className="check-label"><input type="checkbox" name="readLater" defaultChecked={item?.readLater} /> Read later</label>
-        </div>}
-        <label className="check-label"><input type="checkbox" name="inbox" defaultChecked={item?.inbox ?? inbox} /> Keep in inbox</label>
-        {formError && <p className="form-error" role="alert">{formError}</p>}
-        <div className="modal-foot">
+        <div className="bento-card modal-tile modal-fields">
+          <div className="form-grid">
+            <label>Project<select name="projectId" defaultValue={item?.projectId ?? initialProject}>
+              <option value="">No project</option>
+              {projects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}
+            </select></label>
+            {kind === 'task' && <label>Status<select name="stage" defaultValue={item?.stage ?? 'To do'}>{stages.map(stage => <option key={stage}>{stage}</option>)}</select></label>}
+          </div>
+          {kind === 'task' && <div className="form-grid">
+            <label>Due date<input name="due" type="date" defaultValue={due} /></label>
+            <label>Repeat<select name="repeat" defaultValue={item?.repeat ?? ''}><option value="">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label>
+          </div>}
+          <div className="modal-checks">
+            {kind === 'link' && <>
+              <label className="check-label"><input type="checkbox" name="favorite" defaultChecked={item?.favorite} /> Favorite</label>
+              <label className="check-label"><input type="checkbox" name="readLater" defaultChecked={item?.readLater} /> Read later</label>
+            </>}
+            <label className="check-label"><input type="checkbox" name="inbox" defaultChecked={item?.inbox ?? inbox} /> Keep in inbox</label>
+          </div>
+        </div>
+        {linked.length > 0 && <div className="bento-card modal-tile related-notes"><strong>Linked notes</strong>{linked.map(other => <button type="button" key={other.id} onClick={() => openItem(other)}>{other.title}</button>)}</div>}
+        {formError && <p className="form-error modal-tile" role="alert">{formError}</p>}
+        <div className="modal-foot bento-card modal-tile">
           {item && <button type="button" className="button danger" onClick={() => confirmRemoval ? remove(item.id) : setConfirmRemoval(true)}>{confirmRemoval ? 'Confirm delete' : 'Delete'}</button>}
           <button className="button secondary" type="button" onClick={close}>Cancel</button>
           <button className="button primary" type="submit">Save {kind}</button>
@@ -125,11 +141,13 @@ export function ProjectEditor({ count, save, close }: { count: number; save: (pr
   }
 
   return (
-    <Modal title="New project" close={close}>
+    <Modal title="New project" icon={FolderPlus} close={close}>
       <form className="editor" onSubmit={submit}>
-        <label>Project name<input name="title" required maxLength={80} autoFocus /></label>
-        <label>Description<textarea name="description" rows={3} maxLength={250} /></label>
-        <div className="modal-foot">
+        <div className="bento-card modal-tile modal-fields">
+          <label>Project name<input name="title" required maxLength={80} autoFocus /></label>
+          <label>Description<textarea name="description" rows={3} maxLength={250} /></label>
+        </div>
+        <div className="modal-foot bento-card modal-tile">
           <button className="button secondary" type="button" onClick={close}>Cancel</button>
           <button className="button primary" type="submit">Create project</button>
         </div>
@@ -146,24 +164,34 @@ export function SearchDialog({ items, projects, openItem, openProject, close }: 
   const resultItems = items.filter(item => `${item.title} ${item.content}`.toLowerCase().includes(term))
   const resultProjects = projects.filter(project => `${project.title} ${project.description}`.toLowerCase().includes(term))
   return (
-    <Modal title="Search workspace" close={close}>
-      <div className="search-field"><Search size={18} /><input aria-label="Search tasks, links, notes, and projects" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search anything…" autoFocus /></div>
-      <div className="search-results" aria-label="Search results">
-        {resultProjects.map(project => <button key={project.id} onClick={() => openProject(project.id)}>{project.title}<small>Project</small><ArrowUpRight size={15} /></button>)}
-        {resultItems.map(item => <button key={item.id} onClick={() => openItem(item)}>{item.title}<small>{kindNames[item.kind]}</small><ArrowUpRight size={15} /></button>)}
-        {!resultItems.length && !resultProjects.length && <p className="empty">No matches found.</p>}
+    <Modal title="Search workspace" icon={Search} close={close}>
+      <div className="search-field bento-card modal-tile"><input aria-label="Search tasks, links, notes, and projects" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search anything…" autoFocus /></div>
+      <div className="search-results bento-card" role="region" aria-label="Search results">
+        {resultProjects.map(project => <button type="button" key={project.id} onClick={() => openProject(project.id)}>
+          <Folder size={16} aria-hidden="true" /><span>{project.title}</span><small>Project</small><ArrowUpRight size={15} aria-hidden="true" />
+        </button>)}
+        {resultItems.map(item => {
+          const Icon = kindIcons[item.kind]
+          return <button type="button" key={item.id} onClick={() => openItem(item)}>
+            <Icon size={16} aria-hidden="true" /><span>{item.title}</span><small>{kindNames[item.kind]}</small><ArrowUpRight size={15} aria-hidden="true" />
+          </button>
+        })}
+        {!resultItems.length && !resultProjects.length && <p className="empty" role="status">No matches found.</p>}
       </div>
     </Modal>
   )
 }
 
 export function WorkspaceEditor({ save, close }: { save: (name: string) => void; close: () => void }) {
-  return <Modal title="New workspace" close={close}><form className="editor" onSubmit={event => {
+  return <Modal title="New workspace" icon={PanelsTopLeft} close={close}><form className="editor" onSubmit={event => {
     event.preventDefault()
     const name = String(new FormData(event.currentTarget).get('name')).trim()
     if (name) save(name)
   }}>
-    <label>Workspace name<input name="name" maxLength={80} required /></label>
-    <button className="button primary" type="submit">Create workspace</button>
+    <div className="bento-card modal-tile modal-fields"><label>Workspace name<input name="name" maxLength={80} required /></label></div>
+    <div className="modal-foot bento-card modal-tile">
+      <button className="button secondary" type="button" onClick={close}>Cancel</button>
+      <button className="button primary" type="submit">Create workspace</button>
+    </div>
   </form></Modal>
 }

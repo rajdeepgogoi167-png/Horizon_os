@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Destination } from './room'
+import { studioColors } from './palette'
 
 // Approach each piece of furniture from an open aisle on the studio floor.
 const stops: Record<Destination, [number, number][]> = {
@@ -12,10 +13,11 @@ const stops: Record<Destination, [number, number][]> = {
 
 export function makeCar(scene: T.Scene) {
   const car = new T.Group()
-  const rubber = new T.MeshStandardMaterial({ color: 0x202124 })
-  const enamel = new T.MeshStandardMaterial({ color: 0xc21515, roughness: .36 })
-  const cream = new T.MeshStandardMaterial({ color: 0xfff8ec })
-  const glass = new T.MeshStandardMaterial({ color: 0x485659, roughness: .27 })
+  const { black, graphite, white, orange } = studioColors
+  const rubber = new T.MeshStandardMaterial({ color: black })
+  const enamel = new T.MeshStandardMaterial({ color: orange, roughness: .36 })
+  const trim = new T.MeshStandardMaterial({ color: white })
+  const glass = new T.MeshStandardMaterial({ color: graphite, roughness: .27 })
   function part(material: T.Material, size: [number, number, number], x: number, y: number, z: number) {
     const mesh = new T.Mesh(new T.BoxGeometry(...size), material)
     mesh.position.set(x, y, z)
@@ -24,9 +26,9 @@ export function makeCar(scene: T.Scene) {
   }
   part(enamel, [.52,.18,.91], 0,.24,0)
   part(glass, [.44,.17,.43], 0,.405,-.06)
-  part(cream, [.46,.045,.44], 0,.51,-.07)
-  part(cream, [.08,.01,.23], 0,.335,.31)
-  for (const x of [-.17,.17]) part(cream,[.11,.08,.025],x,.25,.46)
+  part(trim, [.46,.045,.44], 0,.51,-.07)
+  part(trim, [.08,.01,.23], 0,.335,.31)
+  for (const x of [-.17,.17]) part(trim,[.11,.08,.025],x,.25,.46)
   for (const x of [-.26,.26]) for (const z of [-.28,.29]) {
     const wheel = new T.Mesh(new T.CylinderGeometry(.123,.123,.105,14), rubber)
     wheel.rotation.z = Math.PI / 2

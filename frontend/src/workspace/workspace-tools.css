@@ -1,0 +1,234 @@
+.calendar-bento-frame {
+  overflow: hidden;
+}
+
+.calendar-bento-frame .workspace-calendar {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.calendar-bento-frame .cal-month-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.calendar-bento-frame .workspace-calendar dialog {
+  border-width: 1px;
+  border-radius: var(--radius-lg);
+}
+
+.calendar-month-actions {
+  justify-content: flex-end;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.calendar-overdue {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.calendar-overdue > svg {
+  flex: none;
+  color: var(--status-danger);
+}
+
+.calendar-overdue h2 {
+  font-size: 15px;
+}
+
+.tool-record {
+  width: 100%;
+  text-align: left;
+}
+
+.tool-record > svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.tool-record:is(:hover, :focus-visible) .item-info > span,
+.tool-record:is(:hover, :focus-visible) > svg {
+  color: var(--accent);
+}
+
+:is(.knowledge-index, .timeline-records) li + li {
+  border-top: 1px solid var(--line);
+}
+
+.knowledge-index .rows {
+  max-height: min(480px, 55vh);
+  overflow: auto;
+}
+
+.knowledge-index .tool-record:focus-visible {
+  outline-offset: -2px;
+}
+
+.focus-timer-bento {
+  display: grid;
+  gap: 14px;
+  align-content: space-between;
+}
+
+.focus-timer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.focus-timer-bento .focus-timer-head label {
+  margin-top: 0;
+}
+
+.focus-dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 224px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+
+.focus-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.focus-ring-track {
+  fill: none;
+  stroke: var(--surface-inset);
+  stroke-width: 5;
+}
+
+.focus-ring-progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 280ms linear;
+}
+
+.focus-dial .timer-clock {
+  padding: 0;
+  font-size: clamp(34px, 5vw, 48px);
+}
+
+.focus-history .focus-chart {
+  width: 100%;
+  min-width: 0;
+}
+
+.focus-history .tool-total {
+  margin-right: 3px;
+  color: var(--ink);
+}
+
+.vault-summary {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.tool-total {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4.5vw, 46px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.vault-amount {
+  max-width: 55%;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.knowledge-card .knowledge-graph {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.knowledge-graph line[data-active='true'] {
+  stroke-opacity: 1;
+  stroke-width: 1.25;
+}
+
+.knowledge-card .knowledge-graph button {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.knowledge-card .knowledge-graph button:is(:focus-visible, [data-active='true']) {
+  z-index: 1;
+  border-color: var(--accent);
+}
+
+.knowledge-card > .inline-actions > svg,
+.assistant-card > .inline-actions > svg {
+  color: var(--accent);
+}
+
+.assistant-placeholder > p {
+  margin-bottom: 0;
+}
+
+.assistant-results h2 {
+  margin-bottom: 12px;
+}
+
+.assistant-results article {
+  overflow-wrap: anywhere;
+}
+
+.data-tools > svg {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.export-files .count {
+  color: var(--ink-secondary);
+  background: var(--surface-inset);
+}
+
+.project-timeline {
+  overflow: hidden;
+}
+
+.project-timeline .orbit-timeline {
+  border-radius: 0;
+}
+
+.timeline-page-controls {
+  flex-wrap: nowrap;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-page-controls button:disabled {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-ring-progress {
+    transition: none;
+  }
+}
