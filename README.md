@@ -1,6 +1,6 @@
 # Horizon OS
 
-A personal workspace for tasks, notes, saved links, projects, and daily focus. The app opens in the interactive **Horizon Studio**. Choose **Open 2D workspace** for the keyboard-first interface.
+A personal workspace for tasks, notes, saved links, projects, and daily focus. The app opens in the interactive **Horizon Studio**. Select a room object to send the red car to that destination. Open the room menu and choose **Open 2D workspace** for the keyboard-first interface.
 
 ## Start the bundled build
 

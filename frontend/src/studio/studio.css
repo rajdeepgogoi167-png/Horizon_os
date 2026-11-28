@@ -70,3 +70,26 @@
   .studio-render img { width: 156%; max-width: none; margin-left: -28%; }
   .fallback-marker { display: none; }
 }
+
+.room-only { position: relative; background: white; color: black; color-scheme: light; --accent: #c21515; }
+.room-only .studio-main { padding: 0; max-width: none; }
+.room-only .studio-stage, .room-only .studio-stage[data-state=fallback][data-world=studio] { height: 100dvh; min-height: 0; margin: 0; background: white; }
+.room-only .studio-stage::before { display: none; }
+.room-only .studio-marker { border: 1px solid #c9c9c9; color: #171717; background: #fff; font: 700 14px/1 Nunito,sans-serif; padding: 7px 10px; border-radius: 4px; overflow: visible; box-shadow: none; }
+.room-only .studio-marker::after { content: ''; position: absolute; height: 8px; width: 1px; background: #575757; left: 50%; top: 100%; }
+.room-only .studio-marker:hover, .room-only .studio-marker:focus-visible { background: #c21515; color: white; border-color: #c21515; z-index: 2; }
+.room-menu { position: absolute; z-index: 4; right: max(16px,env(safe-area-inset-right)); top: max(16px,env(safe-area-inset-top)); }
+.room-menu summary { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; border: 1px solid #e5e7eb; border-radius: 4px; background: white; color: #151515; cursor: pointer; font-size: 20px; }
+.room-menu summary::-webkit-details-marker { display: none; }
+.room-menu nav { margin-top: 8px; padding: 8px; min-width: 180px; display: grid; border: 1px solid #e5e7eb; border-radius: 8px; background: white; }
+.room-menu nav > * { min-height: 44px; padding: 10px; text-align: left; border-radius: 4px; }
+.room-menu nav > *:hover { background: #f6f4f1; }
+.room-trip { position: absolute; bottom: 6%; left: 50%; transform: translateX(-50%); font: 700 32px/1 'Amatic SC',sans-serif; color: #c21515; }
+.room-only .studio-render { position: absolute; inset: 0; margin: auto; width: min(100%, 144.73dvh); height: fit-content; }
+.room-only .studio-render img { width: 100%; margin: 0; }
+.room-only .fallback-marker { display: inline-flex; }
+@media(max-width:650px) {
+  .room-only .studio-marker { font-size: 12px; gap: 3px; padding: 6px 5px; }
+  .room-only .studio-marker svg { display: none; }
+}
+.fallback-car { position: absolute; visibility: hidden; transform: translate(-50%, -50%); color: #c21515; pointer-events: none; }

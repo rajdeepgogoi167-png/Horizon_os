@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, BookOpen, Box, FolderKanban, Inbox, Link2, ListTodo, Maximize, Mouse, Send, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BookOpen, Box, CarFront, FolderKanban, Inbox, Link2, ListTodo, Maximize, Mouse, Volume2, VolumeX } from 'lucide-react'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { destinations, makeRoom, type Destination } from './room'
 import { makeWorld, worldHotspots, type Hotspot, type World } from './worlds'
 import type { Item } from '../workspace/data'
 import type { Howl } from 'howler'
+import { makeCar } from './car'
+import { RoomLoader } from './RoomLoader'
 import './studio.css'
 
 const icons = { tasks: ListTodo, links: Link2, notes: BookOpen, projects: FolderKanban, inbox: Inbox }
@@ -18,8 +20,19 @@ const worlds = [
 ] as const
 
 export default function Studio({ world, items }: { world: World; items: Item[] }) {
+  const isRoom = world === 'studio'
+  const drive = useRef<(id: string) => void>(undefined)
+  const [going, setGoing] = useState('')
+  const [opening, setOpening] = useState(true)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setOpening(false), 650)
+    return () => clearTimeout(timer)
+  }, [])
   const mode = worlds.find(entry => entry.id === world) ?? worlds[0]
   const hotspots = useMemo<readonly Hotspot[]>(() => world === 'studio' ? destinations : worldHotspots(world, items), [world, items])
+  const fallbackCar = useRef<HTMLDivElement>(null)
+  const pendingFallback = useRef<number>(undefined)
+  useEffect(() => () => window.clearTimeout(pendingFallback.current), [])
   const stage = useRef<HTMLDivElement>(null)
   const labels = useRef(new Map<string, HTMLAnchorElement>())
   const dirty = useRef(true)
@@ -63,7 +76,7 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
     }
 
     const scene = new T.Scene()
-    const camera = new T.PerspectiveCamera(33, 1, .1, 100)
+    const camera = new T.PerspectiveCamera(world === 'studio' ? 26 : 33, 1, .1, 100)
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
     renderer.shadowMap.enabled = true
@@ -83,7 +96,7 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
     controls.enableZoom = world !== 'diorama'
     controls.enableRotate = world !== 'diorama'
     controls.minDistance = 9
-    controls.maxDistance = 34
+    controls.maxDistance = world === 'studio' ? 95 : 34
     controls.minPolarAngle = .35
     controls.maxPolarAngle = 1.48
     const start = world === 'studio' ? new T.Vector3(10.8, 8.15, 14.2) : new T.Vector3(4.6, 5.35, 12.6)
@@ -91,7 +104,7 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
     controls.target.copy(aim)
     let resetting = false
     function setCamera() {
-      const scale = Math.max(1, .93 / camera.aspect)
+      const scale = Math.max(1, (world === 'studio' ? 1.25 : .93) / camera.aspect)
       camera.position.copy(start).sub(aim).multiplyScalar(scale).add(aim)
       controls.target.copy(aim)
       controls.update()
@@ -100,7 +113,7 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
       if (reducedMotion) { setCamera(); dirty.current = true }
       else resetting = true
     }
-    const sky = new T.HemisphereLight(0xfff6ff, 0x9a78a9, 2.2)
+    const sky = new T.HemisphereLight(0xffffff, world === 'studio' ? 0xa39b90 : 0x9a78a9, 2.2)
     const sun = new T.DirectionalLight(0xffe1b7, 3.05)
     sun.position.set(3, 9, 5)
     sun.castShadow = true
@@ -108,10 +121,22 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: .5, far: 22 })
     sun.shadow.normalBias = .025
     scene.add(sky, sun)
-    const rim = new T.DirectionalLight(0x9ea6ff, 1.45)
+    const rim = new T.DirectionalLight(world === 'studio' ? 0xfff4e2 : 0x9ea6ff, 1.45)
     rim.position.set(-3, 5, -4)
     scene.add(rim)
     const objects = world === 'studio' ? makeRoom(scene) : makeWorld(scene, world, [...hotspots], items)
+    const car = world === 'studio' ? makeCar(scene) : undefined
+    let destination: Destination | undefined
+    function select(id: string) {
+      if (!car) { window.location.hash = id; return }
+      const stop = destinations.find(stop => stop.id === id)
+      if (!stop || destination) return
+      destination = stop.id
+      setGoing(stop.name)
+      car.start(stop.id)
+      dirty.current = true
+    }
+    drive.current = select
     let active = true
     let simulation: Awaited<ReturnType<typeof import('./toss')['createToss']>> | undefined
     let physicsTime = 0
@@ -180,7 +205,7 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
       }
       if (!startPoint || event.button !== 0 || Math.hypot(event.clientX - startPoint[0], event.clientY - startPoint[1]) > 6) return
       const destination = hit(event)?.userData.destination as string | undefined
-      if (destination) window.location.hash = destination
+      if (destination) select(destination)
     }
     function onMove(event: PointerEvent) {
       if (dragged && dragOrigin && down && event.pointerId === dragPointer) {
@@ -199,6 +224,8 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
     function onLost(event: Event) {
       event.preventDefault()
       lost = true
+      if (destination) window.location.hash = destination
+      drive.current = undefined
       setState('fallback')
     }
     function onWheel(event: WheelEvent) {
@@ -208,7 +235,7 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
     function render(time = 0) {
       if (!inView || lost || document.hidden || !width || !height) return
       if (resetting) {
-        const scale = Math.max(1, .93 / camera.aspect)
+        const scale = Math.max(1, (world === 'studio' ? 1.25 : .93) / camera.aspect)
         const goal = projection.copy(start).sub(aim).multiplyScalar(scale).add(aim)
         camera.position.lerp(goal, .135)
         if (camera.position.distanceToSquared(goal) < .001) resetting = false
@@ -224,6 +251,13 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
             setTossing(false)
             break
           }
+        }
+      }
+      if (destination && car) {
+        dirty.current = true
+        if (car.advance(Math.min(.06, Math.max(0, time - lastTime) / 1000), reducedMotion)) {
+          window.location.hash = destination
+          destination = undefined
         }
       }
       lastTime = time
@@ -266,6 +300,7 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
     setState('ready')
     renderer.setAnimationLoop(render)
     return () => {
+      drive.current = undefined
       active = false
       simulation?.dispose()
       toss.current = undefined
@@ -295,42 +330,69 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
     }
   }, [world, hotspots, items])
 
+  const loadingRoom = isRoom && (opening || state === 'loading')
   return (
-    <div className="studio-shell">
-      <header className="studio-header">
+    <div className={isRoom ? 'studio-shell room-only' : 'studio-shell'}>
+      {loadingRoom && <RoomLoader />}
+      {isRoom && <details className="room-menu" inert={loadingRoom}>
+        <summary aria-label="Room menu">☰</summary>
+        <nav aria-label="Room options">
+          <a href="#today">Open 2D workspace</a>
+          {worlds.slice(1).map(entry => <a key={entry.id} href={`#${entry.id}`}>{entry.title}</a>)}
+          <button onClick={() => reset.current?.()}>Reset view</button>
+          <button disabled={state !== 'ready' || tossing} onClick={() => toss.current?.()}>Toss envelope</button>
+          <button aria-pressed={audio} onClick={() => void toggleSound().catch(() => setAudio(false))}>{audio ? 'Sound off' : 'Sound on'}</button>
+        </nav>
+      </details>}
+      {!isRoom && <header className="studio-header">
         <a className="studio-brand" href="#studio"><Box size={19} /> Horizon OS</a>
         <a className="studio-exit" href="#today"><ArrowLeft size={16} /> Open 2D workspace</a>
-      </header>
-      <main className="studio-main">
-        <div className="studio-title">
+      </header>}
+      <main className="studio-main" aria-label={mode.title} inert={loadingRoom}>
+        {!isRoom && <div className="studio-title">
           <h1>{mode.title}</h1>
           <p>{mode.description}</p>
           <nav className="studio-modes" aria-label="Spatial modes">{worlds.map(entry => <a href={`#${entry.id}`} key={entry.id} aria-current={world === entry.id ? 'page' : undefined}>{entry.name}</a>)}</nav>
-        </div>
+        </div>}
         <div className="studio-stage" ref={stage} data-state={state} data-world={world}>
-          {state === 'loading' && <p className="studio-status" role="status">Loading the studio…</p>}
+          {!isRoom && state === 'loading' && <p className="studio-status" role="status">Loading the studio…</p>}
           {state === 'fallback' && world === 'studio' && <div className="studio-render">
             <img src="/studio-render.png" alt="Isometric rendering of the Horizon Studio with a desk, bookshelf, pinboard and inbox postbox" />
+            <div className="fallback-car" ref={fallbackCar} aria-hidden="true"><CarFront size={28}/></div>
             {destinations.map(({ id, name }, index) => {
               const Icon = icons[id]
-              const [x, y] = [[49.5, 34.8], [38.2, 36.7], [50.3, 48.5], [64.5, 29.5], [58.2, 59.3]][index]
-              return <a key={id} className="studio-marker fallback-marker" style={{ left: `${x}%`, top: `${y}%` }} href={`#${id}`}><Icon size={13} /> {name}</a>
+              const [x, y] = [[49, 31.7], [27.8, 34.4], [50.6, 49.1], [77.2, 24.7], [65.2, 62.8]][index]
+              return <a key={id} className="studio-marker fallback-marker" style={{ left: `${x}%`, top: `${y}%` }} href={`#${id}`} onClick={event => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey) return
+                event.preventDefault()
+                if (pendingFallback.current !== undefined) return
+                setGoing(name)
+                const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+                const car = fallbackCar.current
+                if (car) {
+                  car.style.left = `${x}%`
+                  car.style.top = `${y + 8}%`
+                  car.style.visibility = 'visible'
+                  if (!reduced) car.animate([{ left: '24%', top: '70%' }, { left: `${x}%`, top: `${y + 8}%` }], { duration: 900, easing: 'ease-in-out' })
+                }
+                pendingFallback.current = window.setTimeout(() => { window.location.hash = id }, reduced ? 220 : 1050)
+              }}><Icon size={13} /> {name}</a>
             })}
           </div>}
           {state === 'fallback' && world !== 'studio' && <p className="studio-status" role="status">3D graphics are unavailable in this browser. Your workspace shortcuts are below.</p>}
           {state === 'ready' && hotspots.map(({ id, name }) => {
             const Icon = icons[id as Destination] ?? BookOpen
             return <a className={`studio-marker marker-${id}`} key={id} href={`#${id}`}
+              onClick={event => { if (isRoom && drive.current && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); drive.current(id) } }}
               ref={element => { if (element) { labels.current.set(id, element); dirty.current = true } else labels.current.delete(id) }}><Icon size={13} /> {name}</a>
           })}
         </div>
-        <div className="studio-toolbar">
-          {state === 'fallback' && world === 'studio' && <span role="status">Static room view · WebGL is unavailable in this browser</span>}
+        {isRoom && going && <output className="room-trip">{going}</output>}
+        {!isRoom && <><div className="studio-toolbar">
           {state === 'ready' && <>
             {world === 'diorama' ? <label>Timeline <input type="range" min="0" max="3" step=".05" value={travel} onChange={event => moveTimeline(Number(event.target.value))} /></label> :
               <span><Mouse size={15} /> Drag to orbit · Scroll or pinch to zoom</span>}
             <button onClick={() => { moveTimeline(1.5); reset.current?.() }}><Maximize size={15} /> Reset view</button>
-            {world === 'studio' && <button disabled={tossing} onClick={() => { if (audio) sound.current?.play(); toss.current?.() }}><Send size={14} />{tossing ? 'Tossing…' : 'Toss envelope'}</button>}
             <button aria-pressed={audio} onClick={() => { void toggleSound().catch(() => setAudio(false)) }}>{audio ? <Volume2 size={15} /> : <VolumeX size={15} />}{audio ? 'Sound on' : 'Sound off'}</button></>}
         </div>
         <nav className="studio-nav" aria-label="Studio destinations">
@@ -339,7 +401,7 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
             const Icon = icons[id as Destination] ?? BookOpen
             return <a key={id} href={`#${id}`}><Icon size={19} /><span><strong>{name}</strong><small>{object}</small></span><ArrowUpRight size={14} /></a>
           })}
-        </nav>
+        </nav></>}
       </main>
     </div>
   )

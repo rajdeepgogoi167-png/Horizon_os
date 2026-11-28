@@ -61,3 +61,5 @@ Verification passed: TypeScript and Vite production build, plus a Chromium smoke
 - Chromium verified registration and import, offline reload, offline note capture, preservation across a second reload, replay upon reconnect, local source citations, workspace switching, calendar navigation, timer controls, ledger entry, ZIP download, and mobile navigation.
 - The extension manifest and script were checked. The model-provider call, browser extension installation, Docker backup restore, GPU benchmarks and multi-week usage validation remain unverified.
 - The build emits large-chunk warnings for the lazy-loaded Three.js and Rapier assets. The physics chunk loads on demand rather than in the offline shell.
+
+- Integrated the white and red studio entry, locally bundled Nunito and Amatic SC, a room-only opening and five car destinations. TypeScript and the production frontend build passed. Chromium with software WebGL followed all five room labels. A 390px viewport reached Saved links by keyboard and the reduced-motion WebGL fallback opened Projects. Physical-device frame rates were not measured.

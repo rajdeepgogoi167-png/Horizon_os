@@ -1,3 +1,4 @@
+import { RoomLoader } from './studio/RoomLoader'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Box, BookOpen, CalendarDays, Database, Lightbulb, Network, Sparkles, Target, Timer, Wallet, Command, Folder, House, Inbox, Link2, ListTodo, Menu, Moon, PanelTop, Plus, Search, Sun, X } from 'lucide-react'
 import type { World } from './studio/worlds'
@@ -201,7 +202,7 @@ export function App() {
   const showProjects = !project && page.id === 'projects'
   const showTasks = !project && page.id === 'tasks'
 
-  if (spatialRoutes.includes(route)) return <Suspense fallback={<main className="page"><p role="status">Loading the studio…</p><a href="#today">Open 2D workspace</a></main>}>
+  if (spatialRoutes.includes(route)) return <Suspense fallback={<RoomLoader />}>
     <Studio key={route} world={route as World} items={items} />
     {overlay?.type === 'search' && <SearchDialog items={items} projects={projects}
       openItem={item => { window.location.hash = `${item.kind}s`; openItem(item) }}

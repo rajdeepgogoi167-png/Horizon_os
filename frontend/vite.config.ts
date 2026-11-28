@@ -14,7 +14,7 @@ function offlineShell(): Plugin {
     generateBundle(_options, bundle) {
       const worker = readFileSync(new URL('./offline-worker.js', import.meta.url), 'utf8')
       const files = Object.keys(bundle)
-      const assets = ['/index.html', '/manifest.webmanifest', '/horizon-192.png', '/horizon-512.png', '/studio-render.png',
+      const assets = ['/fonts/Nunito.ttf', '/fonts/AmaticSC-Bold.ttf', '/index.html', '/manifest.webmanifest', '/horizon-192.png', '/horizon-512.png', '/studio-render.png',
         ...files.filter(file => /\.(js|css)$/.test(file) && !/\/(rapier|howler|toss)-/.test(file)).map(file => `/${file}`)]
       const version = createHash('sha256').update(worker).update(files.join(',')).update(readFileSync(new URL('./public/studio-render.png', import.meta.url))).digest('hex').slice(0, 12)
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: worker.replace('__HORIZON_CACHE__', `horizon-shell-${version}`).replace('__HORIZON_ASSETS__', JSON.stringify(assets)) })

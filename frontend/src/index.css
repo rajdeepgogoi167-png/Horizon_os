@@ -11,20 +11,20 @@
 }
 
 :root {
-  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Nunito', ui-sans-serif, system-ui, sans-serif;
   color-scheme: light;
-  --canvas: #f8f9fc;
+  --canvas: #ffffff;
   --surface: #fff;
-  --ink: #201b33;
+  --ink: #000000;
   --muted: #686477;
-  --line: #eae7f0;
-  --accent: #5a40c9;
-  --accent-fill: #5c42cb;
-  --accent-soft: #eee9ff;
-  --hover: #f6f4fa;
-  --hero: #ece7ff;
-  --hero-text: #2d1d58;
-  --hero-muted: #56467e;
+  --line: #e5e7eb;
+  --accent: #c21515;
+  --accent-fill: #c21515;
+  --accent-soft: #fceeee;
+  --hover: #f6f6f6;
+  --hero: #f5f4f1;
+  --hero-text: #171717;
+  --hero-muted: #494949;
   --shadow: 0 1px 2px #21133808;
 }
 
@@ -259,3 +259,16 @@ kbd { margin-left: auto; font: 600 10px/1.3 ui-monospace, monospace; background:
 .board .panel[data-drop=true] { outline: 2px solid var(--accent); }
 .board-item + .board-item { border-top: 1px solid var(--line); }
 .board-item { cursor: grab; }
+
+@font-face { font-family: Nunito; src: url('/fonts/Nunito.ttf') format('truetype'); font-weight: 200 1000; font-display: swap; }
+@font-face { font-family: 'Amatic SC'; src: url('/fonts/AmaticSC-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+.room-loader { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; background: white; color: black; font-family: Nunito, sans-serif; }
+.room-loader svg { color: #c21515; margin-bottom: 12px; }
+.room-loader strong { font: 700 32px/1 'Amatic SC', sans-serif; }
+.room-loader span { margin-top: 8px; font-size: 14px; }
+.room-loader i { display: block; position: relative; overflow: hidden; width: 108px; height: 3px; margin-top: 18px; background: #e5e7eb; }
+.room-loader i::after { content: ''; position: absolute; width: 52%; height: 100%; background: #c21515; animation: room-progress 1s ease-in-out infinite alternate; }
+@keyframes room-progress { to { transform: translateX(95%); } }
+@media (prefers-reduced-motion: reduce) { .room-loader i::after { animation: none; } }
+.button { min-height: 44px; border-radius: 4px; }
+:root:not([data-theme='dark']) .card { border-radius: 8px; box-shadow: none; }
