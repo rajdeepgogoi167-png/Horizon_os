@@ -66,3 +66,5 @@ Verification passed: TypeScript and Vite production build, plus a Chromium smoke
 - Applied the studio palette to light and dark workspaces, project indicators, analytics, spatial views, app icons and the capture extension. TypeScript and the production frontend build passed.
 - Integrated Componentry’s dithered logo, newsletter bookshelf, eye tracking and lens clock; implemented the repelling Today title with Anime.js. The bookshelf uses the active saved-link filter and preserves the regular list. TypeScript and production build passed.
 - Component studio includes the supplied Bento dashboard and orbital timeline examples and a theme-aware dotted surface. TypeScript and the production build passed.
+
+- Added the supplied cell-to-card event calendar to Component studio with scoped themes, keyboard access, and reduced-motion support. TypeScript and production build passed.
