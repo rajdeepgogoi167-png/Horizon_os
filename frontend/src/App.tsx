@@ -1,3 +1,4 @@
+import { useTheme } from 'next-themes'
 import { RoomLoader } from './studio/RoomLoader'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Box, BookOpen, CalendarDays, Database, Lightbulb, Network, Sparkles, Target, Timer, Wallet, Command, Folder, House, Inbox, Link2, ListTodo, Menu, Moon, PanelTop, Plus, Search, Sun, X } from 'lucide-react'
@@ -17,6 +18,7 @@ const Vault = lazy(() => import('./workspace/Tools').then(module => ({ default: 
 const Knowledge = lazy(() => import('./workspace/Tools').then(module => ({ default: module.Knowledge })))
 const Assistant = lazy(() => import('./workspace/Tools').then(module => ({ default: module.Assistant })))
 const DataTools = lazy(() => import('./workspace/Tools').then(module => ({ default: module.DataTools })))
+const ComponentStudio = lazy(() => import('./workspace/ComponentStudio'))
 const LinkShelf = lazy(() => import('./workspace/LinkShelf'))
 const Studio = lazy(() => import('./studio/Studio'))
 
@@ -30,6 +32,7 @@ const navigation = [
 ] as const
 
 const tools = [
+  { id: 'components', label: 'Component studio', icon: Box },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays },
   { id: 'focus', label: 'Focus', icon: Timer },
   { id: 'knowledge', label: 'Knowledge graph', icon: Network },
@@ -51,16 +54,6 @@ function currentPage() {
   return window.location.hash.slice(1) || 'studio'
 }
 
-function prefersDark() {
-  try {
-    const saved = localStorage.getItem('horizon-os.theme')
-    if (saved === 'dark' || saved === 'light') return saved === 'dark'
-  } catch {
-    // Fall back to the system preference when storage is restricted.
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-}
-
 export function App() {
   const { workspace: rootWorkspace, setWorkspace: setRootWorkspace, account, status, storageFailed, signIn, signOut, retry, pullRemote } = useWorkspaceData()
   const [spaceId, setSpaceId] = useState('')
@@ -69,7 +62,8 @@ export function App() {
   const [mobileNav, setMobileNav] = useState(false)
   const [taskView, setTaskView] = useState<'list' | 'board'>('list')
   const [linkFilter, setLinkFilter] = useState<'All' | 'Favorites' | 'Read later'>('All')
-  const [dark, setDark] = useState(prefersDark)
+  const { resolvedTheme, setTheme } = useTheme()
+  const dark = resolvedTheme === 'dark'
 
   const section = rootWorkspace.sections?.find(entry => entry.id === spaceId)
   const workspace = section ?? rootWorkspace
@@ -134,16 +128,6 @@ export function App() {
     window.addEventListener('keydown', shortcuts)
     return () => window.removeEventListener('keydown', shortcuts)
   }, [route, overlay])
-
-  useEffect(() => {
-    const theme = dark ? 'dark' : 'light'
-    document.documentElement.dataset.theme = theme
-    try {
-      localStorage.setItem('horizon-os.theme', theme)
-    } catch {
-      // The theme still applies to the current page.
-    }
-  }, [dark])
 
   function capture(kind: Kind = 'task', due?: string) {
     setOverlay({ type: 'item', kind, due })
@@ -246,7 +230,7 @@ export function App() {
             <span className={`project-dot ${entry.color}`} /> <span className="nav-text">{entry.title}</span>
           </a>)}
         </nav>
-        <div className="sidebar-footer"><span className="local-indicator" /> <button className="account-button" onClick={() => setOverlay({ type: 'account' })}>{account ? 'Account' : 'Local workspace'}</button> <button className="icon-button" aria-label={dark ? 'Use light theme' : 'Use dark theme'} onClick={() => setDark(value => !value)}>{dark ? <Sun size={18} /> : <Moon size={17} />}</button></div>
+        <div className="sidebar-footer"><span className="local-indicator" /> <button className="account-button" onClick={() => setOverlay({ type: 'account' })}>{account ? 'Account' : 'Local workspace'}</button> <button className="icon-button" aria-label={dark ? 'Use light theme' : 'Use dark theme'} onClick={() => setTheme(dark ? 'light' : 'dark')}>{dark ? <Sun size={18} /> : <Moon size={17} />}</button></div>
       </aside>
       <div className="workspace-body">
         <header className="topbar">
@@ -264,6 +248,7 @@ export function App() {
           {storageFailed && <p className="storage-error" role="status">Browser storage is unavailable. Changes will last until this page closes.</p>}
           {tool ? <><div className="page-heading inner-heading"><h1>{title}</h1></div>
             <Suspense fallback={<p role="status">Loading {title.toLowerCase()}…</p>}>
+              {route === 'components' && <ComponentStudio />}
               {route === 'calendar' && <Calendar items={items} open={openItem} />}
               {route === 'focus' && <Focus sessions={workspace.focus ?? []} complete={entry => setWorkspace(previous => ({ ...previous, focus: [...(previous.focus ?? []), entry] }))} />}
               {route === 'knowledge' && <Knowledge notes={items.filter(item => item.kind === 'note')} open={openItem} />}

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme inline {
   --color-background: var(--canvas);
@@ -291,3 +292,8 @@ kbd { margin-left: auto; font: 600 10px/1.3 ui-monospace, monospace; background:
 @media(max-width:760px) { .focus-instruments { flex-direction: column-reverse; } .studio-eyes { transform: scale(.7); } }
 @media(max-width:450px) { .focus-panel { flex-wrap: wrap; } .focus-instruments { width:100%; flex-direction:row; justify-content:space-between; } }
 .focus-instruments { padding: 12px 20px; }
+.dot-preview { position:relative; height:clamp(320px,62vh,650px); border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--canvas); }
+.dot-field canvas { width:100%;height:100%;display:block; }
+.dot-field[data-fallback=true] { background-image:radial-gradient(var(--muted) 1px,transparent 1.5px);background-size:16px 16px; }
+.orbit-help { margin:12px 0;color:var(--muted); }
+.component-gallery .view-switch { flex-wrap:wrap;max-width:100%; }
