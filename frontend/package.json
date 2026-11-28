@@ -15,9 +15,12 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",
+    "@react-three/fiber": "^9.8.2",
     "@tiptap/react": "3.35.1",
     "@tiptap/starter-kit": "3.35.1",
+    "animejs": "^4.5.0",
     "clsx": "2.1.1",
+    "framer-motion": "^14.14.0",
     "howler": "2.2.4",
     "jszip": "3.10.2",
     "lucide-react": "1.82.0",

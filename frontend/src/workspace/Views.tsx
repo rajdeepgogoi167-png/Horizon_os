@@ -1,3 +1,7 @@
+import { lazy, Suspense } from 'react'
+import { TextRepel } from '../components/ui/text-repel'
+const LensClock = lazy(() => import('../components/ui/lens-clock').then(m => ({ default: m.LensClock })))
+const EyeTracking = lazy(() => import('../components/ui/eye-tracking').then(m => ({ default: m.EyeTracking })))
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, Check, CircleCheck, Clock3, FileText, Folder, Inbox, Link2, ListTodo, Plus, Sparkles } from 'lucide-react'
 import { dayKey, safeLink, type Item, type Project } from './data'
 
@@ -52,7 +56,7 @@ export function Dashboard({ items, projects, renderItem, capture, addTask }: {
   return (
     <>
       <div className="page-heading">
-        <div><p className="date-label">{date}</p><h1>Today</h1><p>See what’s due, capture what’s new, and keep your projects moving.</p></div>
+        <div><p className="date-label">{date}</p><h1><TextRepel text="Today" /></h1><p>See what’s due, capture what’s new, and keep your projects moving.</p></div>
         <button className="button primary" onClick={capture}><Plus size={18} /> Quick capture</button>
       </div>
       <section className="focus-panel" aria-labelledby="focus-title">
@@ -61,7 +65,9 @@ export function Dashboard({ items, projects, renderItem, capture, addTask }: {
           <p>{overdue ? `${overdue} overdue ${overdue === 1 ? 'task needs' : 'tasks need'} your attention.` : 'Review your tasks and decide what to work on next.'}</p>
           <a className="focus-link" href="#tasks">Open tasks <ArrowRight size={15} /></a>
         </div>
-        <div className="focus-art" aria-hidden="true"><i /><i /><i /><i /><b /><b /><b /></div>
+        <div className="focus-instruments">
+          <Suspense fallback={null}><div className="studio-eyes" aria-hidden="true"><EyeTracking eyeSize={48} gap={9} irisColor="#596966" irisColorSecondary="#bf9873" idleAnimation={false} /></div><LensClock theme={document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'} className="studio-lens" /></Suspense>
+        </div>
       </section>
       <div className="stats">
         <div><span className="metric-icon violet"><ListTodo size={19} /></span><span><small>Due today</small><strong>{pending}</strong></span></div>

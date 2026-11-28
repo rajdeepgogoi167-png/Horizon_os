@@ -282,3 +282,12 @@ kbd { margin-left: auto; font: 600 10px/1.3 ui-monospace, monospace; background:
 @media (prefers-reduced-motion: reduce) { .room-loader i::after { animation: none; } }
 .button { min-height: 44px; border-radius: 4px; }
 :root:not([data-theme='dark']) .card { border-radius: 8px; box-shadow: none; }
+.room-loader .studio-dither { width: min(440px, 100vw); height: clamp(180px,32vh,300px); }
+.focus-panel { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.focus-instruments { display: flex; align-items: center; justify-content: end; gap: clamp(12px,3vw,46px); flex-shrink: 0; }
+.focus-instruments .studio-lens { width: clamp(90px,10vw,144px); }
+.horizon-shelf { margin-bottom: 16px; border: 1px solid var(--line); border-radius: 10px; }
+@media(prefers-reduced-motion: reduce) { .studio-eyes { display:none; } }
+@media(max-width:760px) { .focus-instruments { flex-direction: column-reverse; } .studio-eyes { transform: scale(.7); } }
+@media(max-width:450px) { .focus-panel { flex-wrap: wrap; } .focus-instruments { width:100%; flex-direction:row; justify-content:space-between; } }
+.focus-instruments { padding: 12px 20px; }

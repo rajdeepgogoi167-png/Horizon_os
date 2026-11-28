@@ -17,6 +17,7 @@ const Vault = lazy(() => import('./workspace/Tools').then(module => ({ default: 
 const Knowledge = lazy(() => import('./workspace/Tools').then(module => ({ default: module.Knowledge })))
 const Assistant = lazy(() => import('./workspace/Tools').then(module => ({ default: module.Assistant })))
 const DataTools = lazy(() => import('./workspace/Tools').then(module => ({ default: module.DataTools })))
+const LinkShelf = lazy(() => import('./workspace/LinkShelf'))
 const Studio = lazy(() => import('./studio/Studio'))
 
 const navigation = [
@@ -277,6 +278,7 @@ export function App() {
             {!project && page.id === 'links' && <div className="segmented view-switch" aria-label="Link filter">
               {(['All', 'Favorites', 'Read later'] as const).map(filter => <button key={filter} aria-pressed={linkFilter === filter} onClick={() => setLinkFilter(filter)}>{filter}</button>)}
             </div>}
+            {!project && page.id === 'links' && visibleItems.length > 0 && <Suspense fallback={null}><LinkShelf items={visibleItems} /></Suspense>}
             {showTasks && <div className="segmented view-switch" aria-label="Task view">
               {route.startsWith('tasks/') && <a className="button secondary small" href="#tasks">All stages</a>}
               <button aria-pressed={taskView === 'list'} onClick={() => setTaskView('list')}>List</button>
