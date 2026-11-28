@@ -113,7 +113,7 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
       if (reducedMotion) { setCamera(); dirty.current = true }
       else resetting = true
     }
-    const sky = new T.HemisphereLight(0xffffff, world === 'studio' ? 0xa39b90 : 0x9a78a9, 2.2)
+    const sky = new T.HemisphereLight(0xffffff, 0xa39b90, 2.2)
     const sun = new T.DirectionalLight(0xffe1b7, 3.05)
     sun.position.set(3, 9, 5)
     sun.castShadow = true
@@ -121,7 +121,7 @@ export default function Studio({ world, items }: { world: World; items: Item[] }
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: .5, far: 22 })
     sun.shadow.normalBias = .025
     scene.add(sky, sun)
-    const rim = new T.DirectionalLight(world === 'studio' ? 0xfff4e2 : 0x9ea6ff, 1.45)
+    const rim = new T.DirectionalLight(0xfff4e2, 1.45)
     rim.position.set(-3, 5, -4)
     scene.add(rim)
     const objects = world === 'studio' ? makeRoom(scene) : makeWorld(scene, world, [...hotspots], items)

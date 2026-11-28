@@ -63,3 +63,4 @@ Verification passed: TypeScript and Vite production build, plus a Chromium smoke
 - The build emits large-chunk warnings for the lazy-loaded Three.js and Rapier assets. The physics chunk loads on demand rather than in the offline shell.
 
 - Integrated the white and red studio entry, locally bundled Nunito and Amatic SC, a room-only opening and five car destinations. TypeScript and the production frontend build passed. Chromium with software WebGL followed all five room labels. A 390px viewport reached Saved links by keyboard and the reduced-motion WebGL fallback opened Projects. Physical-device frame rates were not measured.
+- Applied the studio palette to light and dark workspaces, project indicators, analytics, spatial views, app icons and the capture extension. TypeScript and the production frontend build passed.

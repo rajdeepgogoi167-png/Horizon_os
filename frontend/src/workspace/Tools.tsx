@@ -75,7 +75,7 @@ export function Focus({ sessions, complete }: { sessions: FocusSession[]; comple
       <button className="button secondary" onClick={() => setTimer({ ...timer, end: null, remaining: timer.minutes * 60 })}><RotateCcw size={16} /> Reset</button></div>
     </div>
     <div className="panel feature-card"><h2>Last seven days</h2><p>{days.reduce((sum, day) => sum + day.minutes, 0)} minutes focused</p>
-      <div className="focus-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={days}><XAxis dataKey="day" tick={{ fill: 'var(--muted)', fontSize: 11 }} tickLine={false} /><YAxis allowDecimals={false} width={28} tick={{ fill: 'var(--muted)', fontSize: 11 }} /><Tooltip contentStyle={{ background: 'var(--surface)', borderColor: 'var(--line)' }} /><Bar name="Minutes" dataKey="minutes" fill="#896deb" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>
+      <div className="focus-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={days}><XAxis dataKey="day" tick={{ fill: 'var(--muted)', fontSize: 11 }} tickLine={false} /><YAxis allowDecimals={false} width={28} tick={{ fill: 'var(--muted)', fontSize: 11 }} /><Tooltip contentStyle={{ background: 'var(--surface)', borderColor: 'var(--line)' }} /><Bar name="Minutes" dataKey="minutes" fill="var(--accent)" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>
       <p className="sr-only">{days.map(day => `${day.day} ${day.minutes} minutes`).join(', ')}</p>
     </div>
   </div>
